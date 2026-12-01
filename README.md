@@ -11,8 +11,11 @@ A painting roguelike. Each room asks for a colour: mix it from your limited pain
 
 Open `index.html` in a browser. It is a single self-contained file with no build step.
 
+On a phone, open `mobile.html`. It is the same game, always in the phone layout: a compact stacked screen with big touch targets, the paint menu at the bottom, and tap-to-read tooltips. `index.html` also switches to this layout by itself on narrow screens.
+
 ## Layout
 
 - `index.html`: the game
+- `mobile.html`: the game, always in the phone layout
 - `assets/logo.png`: the title logo at full size
 - `versions/`: earlier snapshots of the game during development
