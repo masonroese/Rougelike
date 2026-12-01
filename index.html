@@ -299,6 +299,9 @@ html:not(.mobile) .bench{left:calc(3% + 40px)}
 html.mobile .mewrap .borrow{position:static;grid-area:pal;justify-self:start;align-self:center}
 html.mobile .foe.multi{display:flex!important;justify-content:center;grid-template-areas:none}html.mobile .foe.multi .row2>svg{width:70px!important;height:70px!important}
 html.land .foe.multi .row2>svg{width:72px!important;height:72px!important}
+.mehp{display:flex;align-items:center;gap:5px;margin-top:-6px;font-weight:800;font-size:12px;color:var(--ink);background:light-dark(rgba(255,250,246,.85),rgba(42,20,26,.85));border-radius:99px;padding:2px 8px;white-space:nowrap}
+.mehp .track{width:56px;height:8px;border-radius:99px;background:light-dark(#e6d3cc,#5a3a42);overflow:hidden}.mehp .track i{display:block;height:100%;background:var(--hp);transition:width .3s}
+html.mobile .mehp{font-size:11px;margin-top:-4px}html.mobile .mehp .track{width:40px}
 </style>
 </head>
 <body>
@@ -991,7 +994,7 @@ function render(){
   else $('foe').innerHTML=`${intentHtml()}${ePalHtml()}<div class="row2">${foeArt()}${ebowlHtml()}${eSideHtml()}</div><div class="who">${esc(E.n)}</div><div class="chips">${statusIcons()}</div>`;
   $('foe').classList.toggle('multi',EN.length>1);$('stage').classList.toggle('choosing',!!S.choosing);
   const popB=C.block>(S.shownBlock||0);S.shownBlock=C.block;
-  $('me').innerHTML=`${C.block?`<div class="shield${popB?' pop':''}" title="Block: absorbs ${C.block} damage this turn"><svg viewBox="0 0 42 48" aria-hidden="true"><path d="M21 2 L39 8 V22 C39 34 31 42 21 46 C11 42 3 34 3 22 V8 Z" fill="#3d7bd4" stroke="#fff" stroke-width="3"/></svg><b>${C.block}</b></div>`:''}<div class="chips">${C.ward?`<span>Ward ${C.ward}</span>`:''}${C.shaky?`<span class="bad">Shaky ×${C.shaky}</span>`:''}${C.silenced?'<span class="bad">Silenced</span>':''}${C.frail?'<span class="bad">Brittle</span>':''}</div>${meSvg}`;
+  $('me').innerHTML=`${C.block?`<div class="shield${popB?' pop':''}" title="Block: absorbs ${C.block} damage this turn"><svg viewBox="0 0 42 48" aria-hidden="true"><path d="M21 2 L39 8 V22 C39 34 31 42 21 46 C11 42 3 34 3 22 V8 Z" fill="#3d7bd4" stroke="#fff" stroke-width="3"/></svg><b>${C.block}</b></div>`:''}<div class="chips">${C.ward?`<span>Ward ${C.ward}</span>`:''}${C.shaky?`<span class="bad">Shaky ×${C.shaky}</span>`:''}${C.silenced?'<span class="bad">Silenced</span>':''}${C.frail?'<span class="bad">Brittle</span>':''}</div>${meSvg}<div class="mehp" title="Mental health: ${R.hp} of ${MAXHP}"><span class="track"><i style="width:${R.hp/MAXHP*100}%"></i></span><b>${R.hp}/${MAXHP}</b></div>`;
   $('target').style.background=labCss(targetLab());$('tName').textContent=name+(S.tlab?' (smeared)':'');$('tStars').textContent=stars(name);
   drawMix();
   const ok=inBand(m,t,tol);
