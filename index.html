@@ -471,7 +471,7 @@ const MAXHP=80,ACTS=3,HAND=3,FLOORS=8;
 // Moves: atk, multi, splash (paint into your bowl), buff (attacks +N), focus (next attack doubled),
 // debuffs on your next turn: shaky (random pour sizes), silence (no powers), drowsy (draw fewer), tired (fewer actions), frail (half block),
 // smear (elites and the boss only): shifts the target colour toward a paint.
-// mix (the rival and the boss): pours 2 doses into their own bowl. A finished mix hits you for 14. Pour into their bowl to throw it off.
+// mix (the rival): pours 2 doses into their own bowl. If that finishes their mix first, you lose. Pour into their bowl to throw it off.
 // Everyone here is a critic. A critique works like an attack, but it hits your mental health.
 const FOES={
   imp:{n:'Lost tourist',col:'#e07b39',look:{skin:'#f1c7a8',hair:'#6b4a2b',hat:'cap',hatc:'#e8b43a',extra:'camera'},pat:[['atk',5],['splash','blue'],['shaky',2],['atk',6]],
@@ -769,7 +769,7 @@ function actIcon([t,a,b]){const wk=v=>{v=Math.max(0,v);return E.weak?Math.floor(
   if(t==='multi')return ii('atk',`Critiques ${b} times for ${wk(a+E.bonus)} each${w}`,`${wk(a+E.bonus)}×${b}`);
   if(t==='splash')return ii('bottle',`Splashes ${P[a].n} into your bowl`,undefined,P[a].hex);
   if(t==='pour')return ii('bottle','Splashes a paint from their palette into a bowl: theirs if it helps them, otherwise yours. They may dump their own bowl instead.');
-  if(t==='mix')return ii('bottle','Pours 2 doses into their own bowl')+ii('bottle',`A finished mix costs you ${MASTER+bn} mental health`);
+  if(t==='mix')return ii('bottle','Pours 2 doses into their own bowl. If that finishes their mix before you finish yours, you lose.');
   if(t==='buff')return ii('up',`Sharpens up: critiques +${a}`,'+'+a);
   if(t==='buffally')return ii('up',`Cheers on the other critics: their critiques +${a}`,'+'+a);
   if(t==='focus')return ii('focus','Focus: the next critique is doubled');
@@ -815,7 +815,7 @@ function endTurn(){
     else if(t==='splash'){fxq.push({k:'splash',col:P[a].hex,src:E.id,to:'me',ward:!!C.ward});if(C.ward){C.ward--;msg=`Your ward deflects the ${P[a].n} splash.`}else{S.bowl.push({p:a,w:1,foe:true});msg=`${E.n} splashes ${P[a].n} into your bowl.`}}
     else if(t==='buff'){E.bonus+=a;msg=`${E.n} sharpens their tongue. Critiques +${a}.`}
     else if(t==='mix'){const rc=eRecipe();for(let n=0;n<2;n++){E.bowl.push({p:rc[E.ri%rc.length],w:1});E.ri++}
-      if(eClose()<=ETOL){const d=hit(MASTER+Math.max(0,E.bonus));attacked=true;msg=`${E.n} finishes their mix and shows it off. Yours looks worse by comparison: you lose ${d} mental health! They start a fresh bowl.`;E.bowl=[];E.ri=0}
+      if(eClose()<=ETOL){E.won=true;msg=`${E.n} finishes their mix first.`}
       else msg=`${E.n} adds 2 doses to its bowl.`}
     else if(t==='focus'){E.focus=true;msg=`${E.n} focuses. Their next critique hits twice as hard.`}
     else if(t==='shaky'){nx.shaky=a;msg=`${E.n} jostles your elbow. Your next ${a} pours will land at random sizes.`}
@@ -832,6 +832,7 @@ function endTurn(){
     if(R.hp<h0||C.block<b0)acted.push(f.id)}
   E=EN[0];
   const msg=msgs.join(' ');
+  if(E.rival&&E.won){S.last=msg;render();setTimeout(()=>lose(`${E.n} finished their mix before you finished yours. "Cute. Mine is better."`),300);return}
   if(E.duel&&eDone()){S.last=msg;render();setTimeout(()=>lose(`${E.n} finished their ${esc(E.tgt)} before you finished yours. "Now <i>that</i> is how it's done."`),300);return}
   C.disc.push(...C.hand);C.hand=[];C.block=0;C.used=new Set();S.cycling=false;C.act=Math.max(1,ACTS+(nx.act||0));C.turn++;C.silenced=!!nx.silence;C.frail=!!nx.frail;C.drowsy=-(nx.draw||0);C.drained=-(nx.act||0);if(nx.shaky)C.shaky=(C.shaky||0)+nx.shaky;draw(Math.max(1,handSize()+(nx.draw||0)));if(E.duel)eDraw();S.last=msg;
   render();
@@ -1100,7 +1101,7 @@ function showBook(){
 function intro(first){show(`<h3>Roug<span style="color:#c1272d">e</span>like</h3>
 <p>Each room asks for one colour, and a critic is trying to tear you down. Mix it to win the room. Early rooms ask for colours from all around the wheel. Deeper in, it's all reds, right up to the boss.</p>
 <ul class="how"><li>You own a set of paint bottles, and the paint in them has to last the whole run. Each turn you draw ${handSize()} of them onto the palette above your painter and get ${ACTS} actions. Every pour is gone for good. Hover a blob to see its name and pours left.</li>
-<li>Click a blob to open its menu. The slider sets the pour size, from 10% up to a full pour. Press Pour, then click a bowl to pour into it. A Rival painter has its own bowl and shows off its finished mix to wound you. The boss, the Grey Critic, races you: they have their own easel and colour, draw a palette of 3 each turn and pour one paint. If they fill their bowl with ${EFILL} doses and match their colour before you match yours, you lose. Pour paint into their bowl to sabotage them. Any size spends one pour of paint. The basics can also use a small power: Red blocks 5, Yellow wards off the next splash, Blue draws 1, White softens critiques by 1, and Black clears the last dose in the bowl. Colours you win have stronger powers. Off-colours like Green pour and fire their power at once. Legendary paints give a live preview: drag their slider and the bowl and gauges show the result before you pour.</li>
+<li>Click a blob to open its menu. The slider sets the pour size, from 10% up to a full pour. Then click a bowl to pour into it. A Rival painter mixes the same colour in their own bowl: if they finish first, you lose, so pour into their bowl to throw them off. The boss, the Grey Critic, races you: they have their own easel and colour, draw a palette of 3 each turn and pour one paint. If they fill their bowl with ${EFILL} doses and match their colour before you match yours, you lose. Pour paint into their bowl to sabotage them. Any size spends one pour of paint. The basics can also use a small power: Red blocks 5, Yellow wards off the next splash, Blue draws 1, White softens critiques by 1, and Black clears the last dose in the bowl. Colours you win have stronger powers. Off-colours like Green pour and fire their power at once. Legendary paints give a live preview: drag their slider and the bowl and gauges show the result before you pour.</li>
 <li><b>Each colour can be played once per turn</b>: one pour of any size, or one use. So you can't pour two Blues, or pour Red and also block with it, in the same turn.</li>
 <li>Missing a colour? The little bottle under the easel buys a pour of a basic colour for ${BORROW} coins each, as many as you can afford. Dumping the bowl costs ${DUMP} actions and wastes what's in it.</li>
 <li>The bowl mixes like real paint: Yellow and Blue make green, Red and Blue make purple, Red and Yellow make orange. Each dose shifts the mix in proportion to what's already there. Paints have different strengths, like the real thing: Black is very strong, White fairly strong, and Yellow weak. Start with full pours of the main colours and nudge with small amounts of Black. There are no numbers. Trust your eye and your colour theory.</li>
