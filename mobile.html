@@ -394,22 +394,22 @@ const P={
   red:{n:'Red',hex:'#d41c3c',r:0,basic:1,get use(){return`Block ${5+3*lv('red')}`},u:()=>block(5+3*lv('red'))},
   yellow:{n:'Yellow',hex:'#f5d000',r:0,basic:1,get use(){const n=1+lv('yellow');return n>1?`Block next ${n} splashes`:'Block next splash'},u:()=>{const n=1+lv('yellow');C.ward+=n;return n>1?`Ward up. The next ${n} splashes will miss.`:'Ward up. The next splash will miss.'}},
   blue:{n:'Blue',hex:'#1f5fbf',r:0,basic:1,get use(){return`Draw ${1+lv('blue')}`},u:()=>draw(1+lv('blue'))},
-  white:{n:'White',hex:'#f7f5f0',r:0,basic:1,get use(){return`Critiques −${1+lv('white')}`},u:()=>{const n=1+lv('white');E.bonus-=n;return`The enemy's attacks lose ${n} strength.`}},
+  white:{n:'White',hex:'#f7f5f0',r:0,basic:1,tgt:1,get use(){return`Critiques −${1+lv('white')}`},u:()=>{const n=1+lv('white');E.bonus-=n;return`The enemy's attacks lose ${n} strength.`}},
   black:{n:'Black',hex:'#1c1a1f',r:0,basic:1,get use(){const n=1+lv('black');return n>1?`Clear last ${n} doses`:'Clear last dose'},u:()=>{const n=1+lv('black'),gone=S.bowl.splice(-n,n);return gone.length?`Cleared ${gone.map(d=>P[d.p].n+(d.foe?' (enemy)':'')).join(', ')}.`:'The bowl is already empty.'}},
   lime:{n:'Lime',hex:'#9bd42a',r:0,use:'Block 7',u:()=>block(7)},
   spring:{n:'Spring green',hex:'#2ecc71',r:0,use:'Heal 5',u:()=>heal(5)},
-  aqua:{n:'Aqua',hex:'#5fe3e3',r:0,use:'Weaken: halve the next critique',u:()=>{E.weak=true;return'The enemy is weakened.'}},
+  aqua:{n:'Aqua',hex:'#5fe3e3',r:0,tgt:1,use:'Weaken: halve the next critique',u:()=>{E.weak=(E.weak||0)+1;return'The enemy is weakened.'}},
   mint:{n:'Mint',hex:'#7fe0b0',r:0,use:'Cleanse 2 enemy paints',u:()=>cleanse(2)},
   cerulean:{n:'Cerulean',hex:'#2a9df4',r:0,use:'Ward: the next splash misses',u:()=>{C.ward++;return'Ward up. The next splash will miss.'}},
   sky:{n:'Sky',hex:'#6fb7e8',r:0,use:'Draw 2',u:()=>draw(2)},
   chartreuse:{n:'Chartreuse',hex:'#c6e83a',r:0,use:'+2 actions',u:()=>{C.act+=2;return'+2 actions.'}},
   peach:{n:'Peach',hex:'#f6a984',r:0,use:'Heal 3, cleanse 1',u:()=>heal(3)+' '+cleanse(1)},
   sienna:{n:'Burnt sienna',hex:'#a0522d',r:0,use:'Block 4, draw 1',u:()=>block(4)+' '+draw(1)},
-  lilac:{n:'Lilac',hex:'#b497d6',r:0,use:'Critiques −1',u:()=>{E.bonus--;return'The enemy\'s attacks lose 1 strength.'}},
+  lilac:{n:'Lilac',hex:'#b497d6',r:0,tgt:1,use:'Critiques −1',u:()=>{E.bonus--;return'The enemy\'s attacks lose 1 strength.'}},
   orange:{n:'Orange',hex:'#ef6a1f',r:1,use:'+3 actions',u:()=>{C.act+=3;return'+3 actions.'}},
-  violet:{n:'Violet',hex:'#6b2fa0',r:1,use:'Stun: the enemy skips its next move',u:()=>{E.stun++;return'The enemy is stunned.'}},
+  violet:{n:'Violet',hex:'#6b2fa0',r:1,tgt:1,use:'Stun: the enemy skips its next move',u:()=>{E.stun++;return'The enemy is stunned.'}},
   rose:{n:'Rose',hex:'#e8557a',r:1,use:'Block 8',u:()=>block(8)},
-  prussian:{n:'Prussian blue',hex:'#1b3a5c',r:1,use:'Block 10 and weaken',u:()=>{E.weak=true;return block(10)+' The enemy is weakened.'}},
+  prussian:{n:'Prussian blue',hex:'#1b3a5c',r:1,tgt:1,use:'Block 10, weaken ×2',u:()=>{E.weak=(E.weak||0)+2;return block(10)+' The enemy is weakened for its next 2 critiques.'}},
   green:{n:'Green',hex:'#2f9e4a',r:1,off:1,use:'Heal 12',u:()=>heal(12)},
   carmine:{n:'Carmine',hex:'#a8102e',r:2},
   gold:{n:'Gold leaf',hex:'#d4a72c',r:2,gold:1},
@@ -419,12 +419,12 @@ const P={
 };
 // Legendary paints roll their effect at the start of each run, from this pool (repeats allowed).
 const LEGFX=[{use:'Block 12, draw 2',u:()=>block(12)+' '+draw(2)},{use:'Block 15, heal 6',u:()=>block(15)+' '+heal(6)},
-  {use:'Block 10, +2 actions',u:()=>{C.act+=2;return block(10)+' +2 actions.'}},{use:'Stun and Block 8',u:()=>{E.stun++;return'The enemy is stunned. '+block(8)}},
+  {use:'Block 10, +2 actions',u:()=>{C.act+=2;return block(10)+' +2 actions.'}},{tgt:1,use:'Stun and Block 8',u:()=>{E.stun++;return'The enemy is stunned. '+block(8)}},
   {use:'Heal 15, cleanse all enemy paint',u:()=>heal(15)+' '+cleanse(99)},{big:1,use:'Passive: Big Bottle - This paint can be added up to 200%'}];
 const LEGS=Object.keys(P).filter(k=>P[k].r===2);
 const rollLeg=()=>Object.fromEntries(LEGS.map(k=>[k,Math.floor(Math.random()*LEGFX.length)]));
 LEGS.forEach((k,j)=>{const fx=()=>LEGFX[(typeof R!=='undefined'&&R&&R.leg&&R.leg[k]!==undefined)?R.leg[k]:j];
-  Object.defineProperties(P[k],{use:{get:()=>fx().use},u:{get:()=>fx().u},big:{get:()=>fx().big}})});
+  Object.defineProperties(P[k],{tgt:{get:()=>fx().tgt},use:{get:()=>fx().use},u:{get:()=>fx().u},big:{get:()=>fx().big}})});
 const STR={black:4,white:1.5,yellow:0.6,blue:1.2,red:1,prussian:2.5,tyrian:2,carmine:1.5,violet:1.3,green:1.2};
 const COMMON=Object.keys(P).filter(k=>P[k].basic);// the basic colours
 const REWARD=Object.keys(P).filter(k=>!P[k].basic);
@@ -686,6 +686,7 @@ function playCard(i,mode,dest='me'){
   if(S.cycling){cycle(i);return}
   if(mode==='use'&&(p.off||p.big))return;
   if(mode==='use'&&C.silenced){S.last='You are silenced this turn: no powers.';render();return}
+  if(mode==='use'&&p.tgt&&EN.length>1&&!C.used.has(k)&&C.act>=1&&!S.tgtGo){S.target={i,k};S.choosing=false;render();return}
   if(mode!=='use'&&p.only)return;
   // One play of each colour per turn, unless the Dropper is primed.
   if(C.used.has(k)){if(!S.again){S.last=`You've already played ${p.n} this turn.`;render();return}S.again=false;S.usedDropper=true}
@@ -726,7 +727,7 @@ const plan=()=>E.duel?[['pour'],E.pat[E.i]]:E.bull?[E.rage?['atk',BULL]:['idle']
 const SI={weak:'<path d="M5 12h14"/><path d="M12 5v4m0 6v4"/><path d="M8 8l8 8"/>',down:'<path d="M12 5v14"/><path d="M6 13l6 6 6-6"/>',up:'<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',
   focus:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>',stun:'<path d="M4 12c2-4 6-4 8 0s6 4 8 0"/><path d="M4 18c2-4 6-4 8 0s6 4 8 0"/>'};
 function statusIcons(){const ic=(cls,k,tip,n)=>`<span class="st ${cls}" title="${tip}" aria-label="${tip}" tabindex="0"><svg viewBox="0 0 24 24">${SI[k]}</svg>${n!==undefined?`<small>${n}</small>`:''}</span>`;let h='';
-  if(E.weak)h+=ic('down','weak','Weakened: its next critique stings half as much.');
+  if(E.weak)h+=ic('down','weak',E.weak>1?`Weakened: its next ${E.weak} critiques sting half as much.`:'Weakened: its next critique stings half as much.',E.weak>1?'×'+E.weak:undefined);
   if(E.bonus<0)h+=ic('down','down',`Strength down: its critiques deal ${-E.bonus} less damage.`,'−'+(-E.bonus));
   if(E.bonus>0)h+=ic('up','up',`Strength up: its critiques deal ${E.bonus} more damage.`,'+'+E.bonus);
   if(E.focus)h+=ic('up','focus','Focused: its next critique deals double damage.');
@@ -800,8 +801,8 @@ function endTurn(){
     if(t==='pour'){bossPour();return}
     if(t==='idle'){msgs.push(`${E.n} seems uninterested.`);return}
     if(t==='buffally'){const others=EN.filter(o=>o!==E);others.forEach(o=>o.bonus+=a);msgs.push(`${E.n} cheers on ${others.map(o=>o.n).join(' and ')||'nobody'}. Critiques +${a}.`);return}
-    if(t==='atk'){attacked=true;msg=`${E.n} critiques you. ${quip()}You lose ${hit((a+E.bonus)*fx)} mental health.`;E.weak=false;E.focus=false}
-    else if(t==='multi'){attacked=true;let d=0;for(let i=0;i<b;i++)d+=hit((a+E.bonus)*(i?1:fx));E.focus=false;msg=`${E.n} critiques you ${b} times. ${quip()}You lose ${d} mental health.`;E.weak=false}
+    if(t==='atk'){attacked=true;msg=`${E.n} critiques you. ${quip()}You lose ${hit((a+E.bonus)*fx)} mental health.`;E.weak=Math.max(0,(E.weak||0)-1);E.focus=false}
+    else if(t==='multi'){attacked=true;let d=0;for(let i=0;i<b;i++)d+=hit((a+E.bonus)*(i?1:fx));E.focus=false;msg=`${E.n} critiques you ${b} times. ${quip()}You lose ${d} mental health.`;E.weak=Math.max(0,(E.weak||0)-1)}
     else if(t==='splash'){fxq.push({k:'splash',col:P[a].hex,src:E.id,to:'me',ward:!!C.ward});if(C.ward){C.ward--;msg=`Your ward deflects the ${P[a].n} splash.`}else{S.bowl.push({p:a,w:1,foe:true});msg=`${E.n} splashes ${P[a].n} into your bowl.`}}
     else if(t==='buff'){E.bonus+=a;msg=`${E.n} sharpens their tongue. Critiques +${a}.`}
     else if(t==='mix'){const rc=eRecipe();for(let n=0;n<2;n++){E.bowl.push({p:rc[E.ri%rc.length],w:1});E.ri++}
@@ -876,6 +877,8 @@ function tossFx(col,vanish,done,unit){
   anim.onfinish=land;setTimeout(land,800);
 }
 // In a gang fight, a finished painting knocks out the critic you throw it at.
+// Gangs: a power aimed at one critic waits for you to click that critic.
+function useOn(id){const t=S.target,f=EN.find(o=>o.id===id);S.target=null;if(!t||!f){render();return}E=f;S.tgtGo=true;try{playCard(t.i,'use')}finally{S.tgtGo=false;E=EN[0]}render()}
 function throwAt(id){const f=EN.find(o=>o.id===id);if(!f||S.tossing)return;S.choosing=false;S.tossing=true;render();
   const el=$('foe').querySelector(`[data-fi="${id}"]`);
   tossFx(labCss(bowlLab(S.bowl)),true,()=>{S.tossing=false;
@@ -1051,7 +1054,7 @@ function render(){
   $('foe').classList.toggle('hasbowl',!!E.bowl);
   if(EN.length>1){const keep=E;$('foe').innerHTML=EN.map(f=>{E=f;return`<div class="funit${f.role==='sup'?' sup':''}" data-fi="${f.id}" role="button" aria-label="${esc(f.n)}">${intentHtml()}<div class="row2">${foeArt()}</div><div class="who">${esc(f.n)}</div><div class="chips">${statusIcons()}</div></div>`}).join('');E=keep}
   else $('foe').innerHTML=`${intentHtml()}${ePalHtml()}<div class="row2">${foeArt()}${ebowlHtml()}${eSideHtml()}</div><div class="who">${esc(E.n)}</div><div class="chips">${statusIcons()}</div>`;
-  $('foe').classList.toggle('multi',EN.length>1);$('stage').classList.toggle('choosing',!!S.choosing);
+  $('foe').classList.toggle('multi',EN.length>1);$('stage').classList.toggle('choosing',!!(S.choosing||S.target));
   const popB=C.block>(S.shownBlock||0);S.shownBlock=C.block;
   $('me').innerHTML=`${C.block?`<div class="shield${popB?' pop':''}" title="Block: absorbs ${C.block} damage this turn"><svg viewBox="0 0 42 48" aria-hidden="true"><path d="M21 2 L39 8 V22 C39 34 31 42 21 46 C11 42 3 34 3 22 V8 Z" fill="#3d7bd4" stroke="#fff" stroke-width="3"/></svg><b>${C.block}</b></div>`:''}<div class="chips">${C.ward?chip('',`Ward ${C.ward}`,`Ward: the next ${C.ward>1?C.ward+' splashes':'splash'} thrown into your bowl will miss.`):''}${C.shaky?chip('bad',`Shaky ×${C.shaky}`,`Shaky: your next ${C.shaky>1?C.shaky+' pours land':'pour lands'} at a random size, from 30% to 150%, whatever the slider says.`):''}${C.silenced?chip('bad','Silenced','Silenced: you can\'t use paint powers this turn. You can still pour.'):''}${C.frail?chip('bad','Brittle','Brittle: your powers give half as much Block this turn.'):''}${C.drowsy?chip('bad',`Drowsy −${C.drowsy}`,`Drowsy: you drew ${C.drowsy} fewer ${C.drowsy>1?'bottles':'bottle'} this turn.`):''}${C.drained?chip('bad',`Drained −${C.drained}`,`Drained: you have ${C.drained} fewer ${C.drained>1?'actions':'action'} this turn.`):''}</div>${meSvg}<div class="mehp" title="Mental health: ${R.hp} of ${MAXHP}"><span class="track"><i style="width:${R.hp/MAXHP*100}%"></i></span><b>${R.hp}/${MAXHP}</b></div>`;
   $('target').style.background=labCss(targetLab());$('tName').textContent=name+(S.tlab?' (smeared)':'');$('tStars').textContent=stars(name);
@@ -1062,7 +1065,7 @@ function render(){
   $('hand').innerHTML=C.hand.map((k,i)=>{const p=P[k],lock=C.used.has(k)&&!S.again;
     return`<button class="dab r${p.r}${lock?' lock':''}${S.menu===k?' sel':''}" style="--c:${p.hex}" data-dab="${i}" title="${esc(p.n)}: ${R.ink[k]} ${R.ink[k]>1?'pours':'pour'} left${lock?' (played this turn)':''}" aria-label="${esc(p.n)}, ${R.ink[k]} pours left${lock?', played this turn':''}"><i>${R.ink[k]}</i></button>`}).join('')||'<span class="empty">Palette empty. End your turn to draw.</span>';
   drawMenu();
-  $('stage').classList.toggle('aiming',!!S.aim);$('aimtip').hidden=!S.cycling;if(S.aim)$('aimtip').textContent=`Click a bowl to pour ${P[S.aim].n} (${Math.round(amt(S.aim)*100)}%). Esc cancels.`;else if(S.cycling)$('aimtip').textContent='Click a paint on your palette to cycle it out. Esc cancels.';
+  $('stage').classList.toggle('aiming',!!S.aim);$('aimtip').hidden=!(S.cycling||S.target);if(S.target)$('aimtip').textContent=`Click a critic to use ${P[S.target.k].n} on. Esc cancels.`;if(S.aim)$('aimtip').textContent=`Click a bowl to pour ${P[S.aim].n} (${Math.round(amt(S.aim)*100)}%). Esc cancels.`;else if(S.cycling)$('aimtip').textContent='Click a paint on your palette to cycle it out. Esc cancels.';
   {const no=R.coins<BORROW,why=no?`Needs ${BORROW} coins`:`Buy a pour of a basic colour for ${BORROW} coins. Buy as many as you can afford`;
   $('borrow').innerHTML=`<button class="bbtn" data-bopen title="Borrow paint: ${why}" aria-label="Borrow paint" ${no?'disabled':''}><svg viewBox="0 0 18 22" aria-hidden="true"><rect x="6" y="1" width="6" height="4" rx="1" fill="#8a6418"/><path d="M5 5h8v3l2 3v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9l2-3z" fill="#c1272d" stroke="#5a1418" stroke-width="1"/><rect x="5" y="12" width="8" height="5" rx="1" fill="#f6efe6"/></svg></button><div class="bpop" ${S.bopen&&!no?'':'hidden'}>Borrow one pour: ${BORROW} coins<div>${COMMON.map(k=>`<button data-borrow="${k}" style="background:${P[k].hex}" title="Borrow ${P[k].n}" aria-label="Borrow ${P[k].n}" ${no?'disabled':''}></button>`).join('')}</div></div>`}
   $('dropper').hidden=!has('dropper');$('dropper').disabled=S.usedDropper;$('dropper').classList.toggle('on',S.again);
@@ -1108,11 +1111,12 @@ $('pmenu').addEventListener('click',e=>{e.stopPropagation();const a=e.target.clo
   if(c){S.menu=null;cycle(+c.dataset.cyc);return}
   if(u){S.menu=null;playCard(+u.dataset.use,'use');return}
 });
-$('stage').addEventListener('click',e=>{if(S&&S.choosing){const u=e.target.closest('.funit');if(u){throwAt(+u.dataset.fi);return}if(!e.target.closest('#submit')){S.choosing=false;render()}return}
+$('stage').addEventListener('click',e=>{if(S&&S.target){const u=e.target.closest('.funit');if(u){useOn(+u.dataset.fi);return}S.target=null;render();return}
+  if(S&&S.choosing){const u=e.target.closest('.funit');if(u){throwAt(+u.dataset.fi);return}if(!e.target.closest('#submit')){S.choosing=false;render()}return}
   const b=e.target.closest('[data-bowl]');
   if(S&&S.aim&&b){const k=S.aim;S.aim=null;playCard(C.hand.indexOf(k),'pour',b.dataset.bowl);return}
   if(S&&(S.aim||S.menu)&&!e.target.closest('#pmenu,#hand')){S.aim=null;S.menu=null;S.peek=null;render()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S&&(S.aim||S.menu||S.cycling||S.choosing)){S.aim=null;S.menu=null;S.peek=null;S.cycling=false;S.choosing=false;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S&&(S.aim||S.menu||S.cycling||S.choosing||S.target)){S.target=null;S.aim=null;S.menu=null;S.peek=null;S.cycling=false;S.choosing=false;render()}});
 $('dropper').addEventListener('click',()=>{if(!S.usedDropper){S.again=!S.again;render()}});
 $('scraper').addEventListener('click',scrape);
 $('pmenu').addEventListener('input',e=>{const r=e.target.closest('[data-amt]');if(!r)return;S.amt=S.amt||{};S.amt[r.dataset.amt]=+r.value;r.nextElementSibling.textContent=Math.round(r.value*100)+'%';const k=r.dataset.amt,pv=$('pmenu').querySelector('.pvbox .pv');if(pv)pv.outerHTML=preview(k,amt(k));if(S.aim)$('aimtip').textContent=`Click a bowl to pour ${P[S.aim].n} (${Math.round(amt(S.aim)*100)}%). Esc cancels.`;
