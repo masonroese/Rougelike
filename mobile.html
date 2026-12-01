@@ -316,6 +316,7 @@ html.mobile .mehp{font-size:11px;margin-top:-4px}html.mobile .mehp .track{width:
 .ii.idle b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;color:#5a5a5a;border:2px solid #8a8a8a;font-size:17px}
 .intent.idle{background:light-dark(#ececec,#333)!important}
 .passive{border:2px dashed var(--gilt);border-radius:10px;padding:7px 9px;font-size:13px;font-weight:800;text-align:center}
+.me>.chips{max-width:200px}.me>.chips span{padding:2px 7px}
 </style>
 </head>
 <body>
@@ -774,6 +775,7 @@ function intentHtml(){
   return`<div class="intent${E.bull&&!E.rage?' idle':''}">${plan().map(actIcon).join('')}</div>`;
 }
 function hit(n){n=Math.max(0,n);n=E.weak?Math.floor(n/2):n;const ab=Math.min(C.block,n);C.block-=ab;R.hp=Math.max(0,R.hp-(n-ab));return n-ab}
+const chip=(cls,txt,tip)=>`<span class="${cls}" title="${tip}" aria-label="${tip}" tabindex="0" style="cursor:help">${txt}</span>`;
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 function attackFx(dmg,blk,ids){if(calm())return;const fl=EN.length>1&&ids&&ids.length?ids.map(i=>$('foe').querySelector(`[data-fi="${i}"] .row2>svg`)):[$('foe').querySelector('svg')];fl.forEach(fs=>{if(fs){fs.classList.remove('lunge');void fs.offsetWidth;fs.classList.add('lunge')}});
   setTimeout(()=>{const me=$('me'),ms=me.querySelector('svg:not(.shield svg)');const svg=[...me.querySelectorAll(':scope > svg')].pop();if(svg){svg.classList.remove('recoil');void svg.offsetWidth;svg.classList.add('recoil')}
@@ -821,7 +823,7 @@ function endTurn(){
   E=EN[0];
   const msg=msgs.join(' ');
   if(E.duel&&eDone()){S.last=msg;render();setTimeout(()=>lose(`${E.n} finished their ${esc(E.tgt)} before you finished yours. "Now <i>that</i> is how it's done."`),300);return}
-  C.disc.push(...C.hand);C.hand=[];C.block=0;C.used=new Set();S.cycling=false;C.act=Math.max(1,ACTS+(nx.act||0));C.turn++;C.silenced=!!nx.silence;C.frail=!!nx.frail;if(nx.shaky)C.shaky=(C.shaky||0)+nx.shaky;draw(Math.max(1,handSize()+(nx.draw||0)));if(E.duel)eDraw();S.last=msg;
+  C.disc.push(...C.hand);C.hand=[];C.block=0;C.used=new Set();S.cycling=false;C.act=Math.max(1,ACTS+(nx.act||0));C.turn++;C.silenced=!!nx.silence;C.frail=!!nx.frail;C.drowsy=-(nx.draw||0);C.drained=-(nx.act||0);if(nx.shaky)C.shaky=(C.shaky||0)+nx.shaky;draw(Math.max(1,handSize()+(nx.draw||0)));if(E.duel)eDraw();S.last=msg;
   render();
   if(attacked)attackFx(hp0-R.hp,blk0,acted);
   playFx(fxq);
@@ -1051,7 +1053,7 @@ function render(){
   else $('foe').innerHTML=`${intentHtml()}${ePalHtml()}<div class="row2">${foeArt()}${ebowlHtml()}${eSideHtml()}</div><div class="who">${esc(E.n)}</div><div class="chips">${statusIcons()}</div>`;
   $('foe').classList.toggle('multi',EN.length>1);$('stage').classList.toggle('choosing',!!S.choosing);
   const popB=C.block>(S.shownBlock||0);S.shownBlock=C.block;
-  $('me').innerHTML=`${C.block?`<div class="shield${popB?' pop':''}" title="Block: absorbs ${C.block} damage this turn"><svg viewBox="0 0 42 48" aria-hidden="true"><path d="M21 2 L39 8 V22 C39 34 31 42 21 46 C11 42 3 34 3 22 V8 Z" fill="#3d7bd4" stroke="#fff" stroke-width="3"/></svg><b>${C.block}</b></div>`:''}<div class="chips">${C.ward?`<span>Ward ${C.ward}</span>`:''}${C.shaky?`<span class="bad">Shaky ×${C.shaky}</span>`:''}${C.silenced?'<span class="bad">Silenced</span>':''}${C.frail?'<span class="bad">Brittle</span>':''}</div>${meSvg}<div class="mehp" title="Mental health: ${R.hp} of ${MAXHP}"><span class="track"><i style="width:${R.hp/MAXHP*100}%"></i></span><b>${R.hp}/${MAXHP}</b></div>`;
+  $('me').innerHTML=`${C.block?`<div class="shield${popB?' pop':''}" title="Block: absorbs ${C.block} damage this turn"><svg viewBox="0 0 42 48" aria-hidden="true"><path d="M21 2 L39 8 V22 C39 34 31 42 21 46 C11 42 3 34 3 22 V8 Z" fill="#3d7bd4" stroke="#fff" stroke-width="3"/></svg><b>${C.block}</b></div>`:''}<div class="chips">${C.ward?chip('',`Ward ${C.ward}`,`Ward: the next ${C.ward>1?C.ward+' splashes':'splash'} thrown into your bowl will miss.`):''}${C.shaky?chip('bad',`Shaky ×${C.shaky}`,`Shaky: your next ${C.shaky>1?C.shaky+' pours land':'pour lands'} at a random size, from 30% to 150%, whatever the slider says.`):''}${C.silenced?chip('bad','Silenced','Silenced: you can\'t use paint powers this turn. You can still pour.'):''}${C.frail?chip('bad','Brittle','Brittle: your powers give half as much Block this turn.'):''}${C.drowsy?chip('bad',`Drowsy −${C.drowsy}`,`Drowsy: you drew ${C.drowsy} fewer ${C.drowsy>1?'bottles':'bottle'} this turn.`):''}${C.drained?chip('bad',`Drained −${C.drained}`,`Drained: you have ${C.drained} fewer ${C.drained>1?'actions':'action'} this turn.`):''}</div>${meSvg}<div class="mehp" title="Mental health: ${R.hp} of ${MAXHP}"><span class="track"><i style="width:${R.hp/MAXHP*100}%"></i></span><b>${R.hp}/${MAXHP}</b></div>`;
   $('target').style.background=labCss(targetLab());$('tName').textContent=name+(S.tlab?' (smeared)':'');$('tStars').textContent=stars(name);
   drawMix();
   const ok=inBand(m,t,tol);
