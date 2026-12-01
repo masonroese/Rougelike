@@ -325,6 +325,9 @@ html.mobile .mehp{font-size:11px;margin-top:-4px}html.mobile .mehp .track{width:
 .dropped{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;margin:4px 0 12px;animation:pop .4s ease-out}.dropped b{font-size:20px}.dropped p{margin:0;max-width:320px}
 .dicon{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:var(--wine);border:3px solid var(--gilt);color:#ffe2a0}.dicon svg{width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .dicon.fly{position:fixed;z-index:60;margin:0;pointer-events:none}
+.hearts{display:flex;gap:4px;justify-content:center;margin-bottom:4px}.hearts svg{width:22px;height:20px;fill:#d41c3c;stroke:#7d1022;stroke-width:1.5}.hearts .lost svg{fill:none;stroke:#9a8a8a;opacity:.7}
+.perk{display:inline-flex;align-items:center;padding:3px 9px!important;border-radius:99px!important;background:#c1272d!important;color:#fff!important;opacity:1!important;font-size:12px;font-weight:800;cursor:help}.perk.crit{background:#1c1a1f!important;color:#ffd34d!important;letter-spacing:.3px}
+html.mobile .foe>.hearts{grid-area:art;align-self:start;z-index:1;margin:-8px 0 0;gap:2px}html.mobile .foe>.hearts svg{width:18px;height:16px}
 </style>
 </head>
 <body>
@@ -462,7 +465,7 @@ const UPG={dropper:['Dropper','Click its icon in battle: once per battle, play a
   grip:['Wide grip','Draw 4 bottles a turn instead of 3.'],brush:['Second brush','+1 action on your first turn of each battle.'],
   piggy:['Piggy bank','+8 coins after each battle.'],air:['Fresh air','Heal 6 after each battle.'],
   perfect:['Perfectionist','Perfect matches (all three gauges) earn 15 extra coins.'],
-  mirror:['Hand mirror','The Rival painter\'s easel is turned away from you. With this you can see what they are painting and how close they are.'],
+  mirror:['Hand mirror','The Rival painter and the Grey Critic keep their easels turned away from you. With this you can see what they are painting and how close they are.'],
   rack:['Bottle rack','Click its icon in battle to cycle: spend 1 action to set a bottle on your palette aside and draw another.']};
 // Inspirations you click to use. They get a blue icon.
 const ACTIVE={rack:{go:'Cycle a bottle (1 action)',ok:()=>canCycle(),act:()=>{S.cycling=true}},
@@ -576,7 +579,7 @@ function makeRoom(type){
   const f=R.floor;
   if(type==='event')return{type,title:'? room'};
   if(type==='shop')return{type,title:'Shop'};
-  if(type==='boss')return{type,title:'Boss: The Grey Critic',foe:'critic',tol:0.6,targets:(pickTol=0.6,[pickTarget(0.7,1,'red')]),bonus:2};
+  if(type==='boss')return{type,title:'Boss: The Grey Critic',foe:'critic',tol:0.6,targets:(pickTol=0.6,[pickTarget(0.55,0.8,'red'),pickTarget(0.65,0.9,'red'),pickTarget(0.7,1,'red')]),bonus:2};
   const rival=type==='rival',elite=type==='elite'||rival;
   // Early rooms ask for any colour on the wheel; from room 4 on, reds take over.
   const g=f+(elite?1:0),fam=Math.random()<Math.min(1,Math.max(0,(g-2)/4))?'red':'wheel',lo=Math.min(0.75,f/8*0.7+(elite?0.15:0));
@@ -660,7 +663,7 @@ function startRoom(room){
   C={act:ACTS+(has('brush')?1:0),block:has('apron')?8:0,ward:0,turn:1,draw:shuffle(R.deck),hand:[],disc:[],used:new Set()};
   E={...FOES[room.foe],i:0,bonus:room.bonus||0,weak:false,stun:0};if(E.bowl){E.bowl=[];E.ri=0}
   EN=room.foes?room.foes.map((o,j)=>({...FOES[o.k],role:o.role,pat:ROLEPAT[o.role](),i:j%2,bonus:room.bonus||0,weak:false,stun:0,id:j})):[E];E=EN[0];
-  if(E.duel){E.tgt=pickTarget(0.35,0.75,'red');const rec=TARGETS[E.tgt].rec;E.deck=[];rec.forEach((c,j)=>{for(let n=0;n<c*2;n++)E.deck.push(REC[j])});
+  if(E.duel){E.hearts=3;E.tgt=pickTarget(0.35,0.75,'red');const rec=TARGETS[E.tgt].rec;E.deck=[];rec.forEach((c,j)=>{for(let n=0;n<c*2;n++)E.deck.push(REC[j])});
     E.deck.push(...shuffle(['white','black','blue','yellow','green','violet'].filter(k=>P[k]&&!E.deck.includes(k))).slice(0,2).flatMap(k=>[k,k]));eDraw()}
   draw(handSize());hide();render();turnBanner();
 }
@@ -738,10 +741,14 @@ const step=()=>E.frailHit&&!['atk','multi'].includes(E.pat[E.i][0])?frailAtk():E
 const plan=()=>E.duel?[['pour'],step()]:E.bull?[E.rage?['atk',BULL]:['idle']]:[step()];
 const SI={weak:'<path d="M5 12h14"/><path d="M12 5v4m0 6v4"/><path d="M8 8l8 8"/>',down:'<path d="M12 5v14"/><path d="M6 13l6 6 6-6"/>',up:'<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',
   focus:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>',stun:'<path d="M4 12c2-4 6-4 8 0s6 4 8 0"/><path d="M4 18c2-4 6-4 8 0s6 4 8 0"/>'};
+const HEART='<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11 1 6.5A5.5 5.5 0 0 1 12 4a5.5 5.5 0 0 1 11 2.5C23 11 19 15 12 21z"/></svg>';
+const heartsHtml=()=>`<div class="hearts" title="${esc(E.n)} has ${E.hearts} of 3 hearts left. Each mix you finish takes one." tabindex="0">${[0,1,2].map(i=>`<span class="${i<E.hearts?'':'lost'}">${HEART}</span>`).join('')}</div>`;
 function statusIcons(){const ic=(cls,k,tip,n)=>`<span class="st ${cls}" title="${tip}" aria-label="${tip}" tabindex="0"><svg viewBox="0 0 24 24">${SI[k]}</svg>${n!==undefined?`<small>${n}</small>`:''}</span>`;let h='';
   if(E.weak)h+=ic('down','weak',E.weak>1?`Weakened: its next ${E.weak} critiques sting half as much.`:'Weakened: its next critique stings half as much.',E.weak>1?'×'+E.weak:undefined);
   if(E.bonus<0)h+=ic('down','down',`Strength down: its critiques deal ${-E.bonus} less damage.`,'−'+(-E.bonus));
-  if(E.bonus>0)h+=ic('up','up',`Strength up: its critiques deal ${E.bonus} more damage.`,'+'+E.bonus);
+  const bb=E.bonus-(E.p5?5:0);if(bb>0)h+=ic('up','up',`Strength up: its critiques deal ${bb} more damage.`,'+'+bb);
+  if(E.p5)h+=`<span class="perk" title="+5 critique: lost a heart and sharpened up. Every critique deals 5 more damage." tabindex="0">+5 critique</span>`;
+  if(E.crit)h+=`<span class="perk crit" title="CRITique: every critique has a 50% chance to deal double emotional damage." tabindex="0">CRITique</span>`;
   if(E.focus)h+=ic('up','focus','Focused: its next critique deals double damage.');
   if(E.stun)h+=ic('down','stun','Stunned: it skips its next move.');
   return h}
@@ -759,10 +766,10 @@ const ETOL=0.9,MASTER=10;
 const EASEL_BACK=`<svg class="eback" viewBox="0 0 54 70" aria-hidden="true"><path d="M27 4L10 68M27 4l17 64M27 4v64" stroke="#8a6418" stroke-width="3" stroke-linecap="round"/><rect x="5" y="10" width="44" height="36" rx="2" fill="#d9c6a4" stroke="#8a6418" stroke-width="2.5"/><path d="M5 28h44M27 10v36" stroke="#a8875a" stroke-width="2.5"/><path d="M10 50h34" stroke="#8a6418" stroke-width="3" stroke-linecap="round"/></svg>`;
 function rivalEasel(){if(has('mirror')){const l=eLab(),c=eClose();return`<div class="eeasel" title="Thanks to your Hand mirror you can see the Rival's canvas: their mix so far."><div class="frame"><div class="canvas" style="background:${l?labCss(l):'#f4efe6'}"></div></div><small>${c<=ETOL+1.2?'Almost done!':c<=ETOL+3?'Getting close':l?'Far off':'Blank'}</small></div>`}
   return`<div class="eeasel" title="The Rival's easel faces away from you. A Hand mirror would let you see it.">${EASEL_BACK}<small>Hidden</small></div>`}
-function eSideHtml(){if(E.rival)return rivalEasel();if(!E.duel)return'';const t=TARGETS[E.tgt];return`<div class="eeasel" title="${esc(E.n)} is painting ${esc(E.tgt)}. If they match it before you match yours, you lose."><div class="frame"><div class="canvas" style="background:${t.hex||labCss(t.lab)}"></div></div><small>${esc(E.tgt)}</small></div>`}
+function eSideHtml(){if(E.rival)return rivalEasel();if(!E.duel)return'';if(!has('mirror'))return`<div class="eeasel" title="${esc(E.n)}'s easel faces away from you. A Hand mirror would let you see what they are painting.">${EASEL_BACK}<small>Hidden</small></div>`;const t=TARGETS[E.tgt];return`<div class="eeasel" title="${esc(E.n)} is painting ${esc(E.tgt)}. If they match it before you match yours, you lose."><div class="frame"><div class="canvas" style="background:${t.hex||labCss(t.lab)}"></div></div><small>${esc(E.tgt)}</small></div>`}
 function ePalHtml(){if(!E.duel)return'';return`<div class="pal epal" title="${esc(E.n)}'s palette this turn">${E.hand.map(k=>`<span class="dab" style="--c:${P[k].hex}" title="${P[k].n}"></span>`).join('')}</div>`}
 function ebowlHtml(){if(!E.bowl)return'';const l=eLab(),c=eClose();
-  return`<div class="ebowl"><div data-bowl="foe" role="button" aria-label="${esc(E.n)}'s bowl">${bowlSvg(l?labCss(l):'#d9dde2')}</div>${E.duel?`<div>${eDoses()} of ${EFILL} doses</div>`:''}${E.rival?'':c<=ETOL+1.2&&(!E.duel||eDoses()>=EFILL-2)?`<b style="color:#c1272d">Almost done!</b>`:E.duel&&c<=ETOL+1.2?'Right colour':c<=ETOL+3?'Getting close':l?'Far off':'Empty'}</div>`}
+  return`<div class="ebowl"><div data-bowl="foe" role="button" aria-label="${esc(E.n)}'s bowl">${bowlSvg(l?labCss(l):'#d9dde2')}</div>${E.duel?`<div>${eDoses()} of ${EFILL} doses</div>`:''}${E.rival||(E.duel&&!has('mirror'))?'':c<=ETOL+1.2&&(!E.duel||eDoses()>=EFILL-2)?`<b style="color:#c1272d">Almost done!</b>`:E.duel&&c<=ETOL+1.2?'Right colour':c<=ETOL+3?'Getting close':l?'Far off':'Empty'}</div>`}
 const II={atk:'<path d="M4 5h16v10H10l-5 4v-4H4z"/><path d="M12 8v3m0 2.5v.5"/>',
   bottle:'<path d="M10 3h4v3l2 3v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3z"/>',brush:'<path d="M20 4l-9 9"/><path d="M11 13c-3 0-4 2-4 4s-2 3-3 3c4 1 8 0 8-4z"/>',
   up:'<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',focus:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
@@ -817,8 +824,8 @@ function endTurn(){
     if(t==='pour'){bossPour();return}
     if(t==='idle'){msgs.push(`${E.n} seems uninterested.`);return}
     if(t==='buffally'){const others=EN.filter(o=>o!==E);others.forEach(o=>o.bonus+=a);msgs.push(`${E.n} cheers on ${others.map(o=>o.n).join(' and ')||'nobody'}. Critiques +${a}.`);return}
-    if(t==='atk'){attacked=true;msg=`${E.n} critiques you. ${quip()}You lose ${hit((a+E.bonus)*fx)} mental health.`;E.weak=Math.max(0,(E.weak||0)-1);E.focus=false}
-    else if(t==='multi'){attacked=true;let d=0;for(let i=0;i<b;i++)d+=hit((a+E.bonus)*(i?1:fx));E.focus=false;msg=`${E.n} critiques you ${b} times. ${quip()}You lose ${d} mental health.`;E.weak=Math.max(0,(E.weak||0)-1)}
+    if(t==='atk'){attacked=true;const cr=E.crit&&Math.random()<0.5;msg=`${cr?'CRITique! ':''}${E.n} critiques you. ${quip()}You lose ${hit((a+E.bonus)*fx*(cr?2:1))} mental health.`;E.weak=Math.max(0,(E.weak||0)-1);E.focus=false}
+    else if(t==='multi'){attacked=true;let d=0;for(let i=0;i<b;i++){const cr=E.crit&&Math.random()<0.5;d+=hit((a+E.bonus)*(i?1:fx)*(cr?2:1))}E.focus=false;msg=`${E.n} critiques you ${b} times. ${quip()}You lose ${d} mental health.`;E.weak=Math.max(0,(E.weak||0)-1)}
     else if(t==='splash'){fxq.push({k:'splash',col:P[a].hex,src:E.id,to:'me',ward:!!C.ward});if(C.ward){C.ward--;msg=`Your ward deflects the ${P[a].n} splash.`}else{S.bowl.push({p:a,w:1,foe:true});msg=`${E.n} splashes ${P[a].n} into your bowl.`}}
     else if(t==='buff'){E.bonus+=a;msg=`${E.n} sharpens their tongue. Critiques +${a}.`}
     else if(t==='mix'){const rc=eRecipe();for(let n=0;n<2;n++){E.bowl.push({p:rc[E.ri%rc.length],w:1});E.ri++}
@@ -911,8 +918,11 @@ function doSubmit(){
   const np=m.filter((v,i)=>Math.abs(dlt(m,t,i))<=0.3+1e-9).length;
   const head=`<h3>${['…acceptable.','Decent.','True to tone.','Masterpiece!'][np]}</h3>`;
   if(RM.targets.length>S.ti+1){
-    S.ti++;S.bowl=[];S.tlab=null;if(E.bowl){E.bowl=[];E.ri=0}S.last='First red done. The Critic is still here. Now the second red.';
-    show(head+`<p>One more red to go. Your hand and the Critic carry on.</p><button class="primary" data-close>Keep going</button>`);render();return}
+    S.ti++;S.bowl=[];S.tlab=null;if(E.bowl){E.bowl=[];E.ri=0}
+    // The boss loses a heart for every mix you finish, and gets nastier each time.
+    let more='';if(E.duel){E.hearts--;if(E.hearts===2){E.bonus+=5;E.p5=true;more=' Rattled, they sharpen up: <b>+5 critique</b>.'}else if(E.hearts===1){E.crit=true;more=' Furious, they find their edge: <b>CRITique</b>, each critique has a 50% chance to hit twice as hard.'}}
+    const left=RM.targets.length-S.ti;S.last='';
+    show(head+`<p>${E.duel?`${esc(E.n)} loses a heart.${more} ${left} more ${left>1?'mixes':'mix'} to go.`:'One more red to go. Your hand and the Critic carry on.'}</p><button class="primary" data-close>Keep going</button>`);render();return}
   if(RM.type==='boss'){if(!R.dev){book.wins++;saveBook();clearRun()}show(head+`<p>The Grey Critic leaves in disgust. The gallery is yours, with ${R.hp} mental health to spare.</p><button class="primary" data-act>Start a new run</button>`);return}
   const elite=RM.type==='elite'||RM.type==='rival';
   // More gauges in the perfect zone means better paint and more coins. All three guarantees a legendary.
@@ -1082,10 +1092,10 @@ function render(){
   document.querySelector('main').style.visibility=fighting?'visible':'hidden';
   if(!fighting)return;
   const t=target(),m=meters(S.bowl),name=RM.targets[S.ti],tol=tolOf();
-  $('log').innerHTML=`<b>${esc(RM.title)}${RM.targets.length>1?` · mix ${S.ti+1} of 2`:''} · turn ${C.turn}</b><br>${esc(S.last||'Pour paints to mix the colour on the easel, or use them for their powers.')}`;
+  $('log').innerHTML=`<b>${esc(RM.title)}${RM.targets.length>1?` · mix ${S.ti+1} of ${RM.targets.length}`:''} · turn ${C.turn}</b><br>${esc(S.last||'Pour paints to mix the colour on the easel, or use them for their powers.')}`;
   $('foe').classList.toggle('hasbowl',!!E.bowl);
   if(EN.length>1){const keep=E;$('foe').innerHTML=EN.map(f=>{E=f;return`<div class="funit${f.role==='sup'?' sup':''}" data-fi="${f.id}" role="button" aria-label="${esc(f.n)}">${intentHtml()}<div class="row2">${foeArt()}</div><div class="who">${esc(f.n)}</div><div class="chips">${statusIcons()}</div></div>`}).join('');E=keep}
-  else $('foe').innerHTML=`${intentHtml()}${ePalHtml()}<div class="row2">${foeArt()}${ebowlHtml()}${eSideHtml()}</div><div class="who">${esc(E.n)}</div><div class="chips">${statusIcons()}</div>`;
+  else $('foe').innerHTML=`${E.hearts?heartsHtml():''}${intentHtml()}${ePalHtml()}<div class="row2">${foeArt()}${ebowlHtml()}${eSideHtml()}</div><div class="who">${esc(E.n)}</div><div class="chips">${statusIcons()}</div>`;
   $('foe').classList.toggle('multi',EN.length>1);$('stage').classList.toggle('choosing',!!(S.choosing||S.target));
   const popB=C.block>(S.shownBlock||0);S.shownBlock=C.block;
   $('me').innerHTML=`${C.block?`<div class="shield${popB?' pop':''}" title="Block: absorbs ${C.block} damage this turn"><svg viewBox="0 0 42 48" aria-hidden="true"><path d="M21 2 L39 8 V22 C39 34 31 42 21 46 C11 42 3 34 3 22 V8 Z" fill="#3d7bd4" stroke="#fff" stroke-width="3"/></svg><b>${C.block}</b></div>`:''}<div class="chips">${C.ward?chip('',`Ward ${C.ward}`,`Ward: the next ${C.ward>1?C.ward+' splashes':'splash'} thrown into your bowl will miss.`):''}${C.shaky?chip('bad',`Shaky ×${C.shaky}`,`Shaky: your next ${C.shaky>1?C.shaky+' pours land':'pour lands'} at a random size, from 30% to 150%, whatever the slider says.`):''}${C.silenced?chip('bad','Silenced','Silenced: you can\'t use paint powers this turn. You can still pour.'):''}${C.frail?chip('bad','Brittle','Brittle: your powers give half as much Block this turn.'):''}${C.drowsy?chip('bad',`Drowsy −${C.drowsy}`,`Drowsy: you drew ${C.drowsy} fewer ${C.drowsy>1?'bottles':'bottle'} this turn.`):''}${C.drained?chip('bad',`Drained −${C.drained}`,`Drained: you have ${C.drained} fewer ${C.drained>1?'actions':'action'} this turn.`):''}</div>${meSvg}<div class="mehp" title="Mental health: ${R.hp} of ${MAXHP}"><span class="track"><i style="width:${R.hp/MAXHP*100}%"></i></span><b>${R.hp}/${MAXHP}</b></div>`;
@@ -1122,7 +1132,7 @@ function showBook(){
 function intro(first){show(`<h3>Roug<span style="color:#c1272d">e</span>like</h3>
 <p>Each room asks for one colour, and a critic is trying to tear you down. Mix it to win the room. Early rooms ask for colours from all around the wheel. Deeper in, it's all reds, right up to the boss.</p>
 <ul class="how"><li>You own a set of paint bottles, and the paint in them has to last the whole run. Each turn you draw ${handSize()} of them onto the palette above your painter and get ${ACTS} actions. Every pour is gone for good. Hover a blob to see its name and pours left.</li>
-<li>Click a blob to open its menu. The slider sets the pour size, from 10% up to a full pour. Then click a bowl to pour into it. A Rival painter mixes the same colour in their own bowl: if they finish first, you lose, so pour into their bowl to throw them off. The boss, the Grey Critic, races you: they have their own easel and colour, draw a palette of 3 each turn and pour one paint. If they fill their bowl with ${EFILL} doses and match their colour before you match yours, you lose. Pour paint into their bowl to sabotage them. Any size spends one pour of paint. The basics can also use a small power: Red blocks 5, Yellow wards off the next splash, Blue draws 1, White softens critiques by 1, and Black clears the last dose in the bowl. Colours you win have stronger powers. Off-colours like Green pour and fire their power at once. Legendary paints give a live preview: drag their slider and the bowl and gauges show the result before you pour.</li>
+<li>Click a blob to open its menu. The slider sets the pour size, from 10% up to a full pour. Then click a bowl to pour into it. A Rival painter mixes the same colour in their own bowl: if they finish first, you lose, so pour into their bowl to throw them off. The boss, the Grey Critic, races you: they have their own easel and colour, draw a palette of 3 each turn and pour one paint. If they fill their bowl with ${EFILL} doses and match their colour before you match yours, you lose. Pour paint into their bowl to sabotage them. The Critic has 3 hearts: finish 3 mixes to beat them, and each heart they lose makes them stronger. Any size spends one pour of paint. The basics can also use a small power: Red blocks 5, Yellow wards off the next splash, Blue draws 1, White softens critiques by 1, and Black clears the last dose in the bowl. Colours you win have stronger powers. Off-colours like Green pour and fire their power at once. Legendary paints give a live preview: drag their slider and the bowl and gauges show the result before you pour.</li>
 <li><b>Each colour can be played once per turn</b>: one pour of any size, or one use. So you can't pour two Blues, or pour Red and also block with it, in the same turn.</li>
 <li>Missing a colour? The little bottle under the easel buys a pour of a basic colour for ${BORROW} coins each, as many as you can afford. Dumping the bowl costs ${DUMP} actions and wastes what's in it.</li>
 <li>The bowl mixes like real paint: Yellow and Blue make green, Red and Blue make purple, Red and Yellow make orange. Each dose shifts the mix in proportion to what's already there. Paints have different strengths, like the real thing: Black is very strong, White fairly strong, and Yellow weak. Start with full pours of the main colours and nudge with small amounts of Black. There are no numbers. Trust your eye and your colour theory.</li>
