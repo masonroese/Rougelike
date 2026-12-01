@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#7d1022">
 <title>Rougelike</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chango&family=Comic+Neue:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
@@ -253,7 +254,32 @@ html.mobile .aimtip{position:fixed;top:84px;bottom:auto;left:50%;font-size:13px;
 html.mobile .bpop{position:fixed;left:50%;bottom:16px;top:auto;transform:translateX(-50%)}
 html.mobile #ovCard{padding:16px!important;max-height:calc(100svh - 24px)}
 html.mobile .shop .choices{grid-template-columns:repeat(2,minmax(0,1fr))}
-html.mobile .mtip{position:fixed;left:10px;right:10px;bottom:14px;z-index:30;background:var(--ink);color:var(--panel);font-weight:700;font-size:14px;padding:10px 14px;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.mtip{position:fixed;left:10px;right:10px;bottom:14px;z-index:30;background:var(--ink);color:var(--panel);font-weight:700;font-size:14px;padding:10px 14px;border-radius:12px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+
+/* ---------- Landscape phone: html.mobile.land ---------- */
+html.land .bar{flex-wrap:nowrap;padding:3px 10px;gap:8px}html.land .logo img{height:22px}html.land .stat#roomno{display:none}
+html.land .insp{flex-wrap:nowrap}
+html.land main{padding:4px 6px!important}
+html.land .stage{min-height:calc(100svh - 46px);height:calc(100svh - 46px)!important;padding:6px 8px!important;gap:4px 10px;
+  grid-template-columns:auto auto auto auto minmax(170px,1fr);grid-template-rows:auto 1fr auto;
+  grid-template-areas:"log log log log foe" "pal pal easel gauges foe" "me bowl easel gauges turn";
+  background:linear-gradient(var(--wall),var(--wall2) 62%,var(--floor) 62%,var(--floor))!important}
+html.land .log{max-height:2.7em;font-size:12px}
+html.land .pal{align-self:center}html.land .pal .dab{width:40px;height:40px;min-height:40px}
+html.land .me>svg{width:66px!important;height:66px!important}html.land #bowl svg{width:96px}
+html.land .easel{align-self:center}html.land .frame{width:68px;height:68px}
+html.land .gauges{align-self:center}html.land .vbar{height:88px!important}
+html.land .foe{display:flex!important;flex-direction:column;align-items:center;gap:3px;align-self:start}
+html.land .foe .row2{display:flex;align-items:flex-end;gap:4px}
+html.land .foe>.row2>svg{width:92px!important;height:92px!important;flex:none}html.land .foe .who{font-size:15px}
+html.land .foe .ebowl{width:58px}html.land .ebowl svg{width:54px!important}
+html.land .turnbox{flex-direction:column!important;align-items:stretch;gap:4px;align-self:end;justify-self:center;width:200px!important}
+html.land .turnbox button{min-height:36px;font-size:14px}html.land #endturn::after{font-size:14px}
+html.land .turnbox .acts{justify-content:center}
+html.land .ctrl{display:none}
+html.land .pmenu{left:auto!important;right:8px!important;width:300px!important;bottom:8px!important}
+html.land .aimtip{top:50px}
+#fsBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}#fsBtn{padding:2px 8px}
 </style>
 </head>
 <body>
@@ -263,7 +289,7 @@ html.mobile .mtip{position:fixed;left:10px;right:10px;bottom:14px;z-index:30;bac
   <div class="stat" id="coins"></div>
   <div class="stat" id="roomno"></div>
   <div class="insp" id="insp"></div>
-  <button id="mapBtn" class="mapbtn">Map</button><button id="supBtn" class="mapbtn sup">Supplies</button>
+  <button id="mapBtn" class="mapbtn">Map</button><button id="supBtn" class="mapbtn sup">Supplies</button><button id="fsBtn" class="mapbtn sup" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <div class="menuwrap"><button id="menuBtn" aria-haspopup="true" aria-expanded="false">Menu ▾</button>
     <div class="menu" id="menu" hidden>
       <button data-m="map">Map</button><button data-m="palette">Palette</button><button data-m="book">Recipe book</button><button data-m="help">How to play</button><button data-m="settings">Settings</button><hr><button data-m="restart">Start over</button><button data-m="quit">Quit to title</button>
@@ -1054,7 +1080,16 @@ document.addEventListener('keydown',e=>{
 });
 
 // Mobile: narrow screens get the phone layout. mobile.html forces it on. Tapping an icon shows its tooltip.
-(function(){const de=document.documentElement,mq=matchMedia('(max-width:720px)'),set=()=>de.classList.toggle('mobile',!!window.FORCE_MOBILE||mq.matches);set();mq.addEventListener&&mq.addEventListener('change',set);
+(function(){const de=document.documentElement,mq=matchMedia('(max-width:720px)'),lq=matchMedia('(orientation:landscape) and (max-height:520px)'),
+    set=()=>{const land=lq.matches;de.classList.toggle('land',land);de.classList.toggle('mobile',land||!!window.FORCE_MOBILE||mq.matches)};set();
+  [mq,lq].forEach(q=>q.addEventListener?q.addEventListener('change',set):q.addListener(set));
+  // Full screen, then try to lock to landscape. iPhones can't do either from a web page, so they get a tip instead.
+  const fsTip=t=>{const d=document.createElement('div');d.className='mtip';d.style.position='fixed';d.textContent=t;document.body.append(d);setTimeout(()=>d.remove(),4500)};
+  $('fsBtn').addEventListener('click',()=>{const el=de,fs=document.fullscreenElement||document.webkitFullscreenElement;
+    if(fs){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
+    const req=el.requestFullscreen||el.webkitRequestFullscreen;
+    if(!req){fsTip('Your browser cannot go full screen from a web page. Turn your phone sideways to play in landscape. On iPhone, Share then Add to Home Screen opens the game without the browser bars.');return}
+    Promise.resolve(req.call(el)).then(()=>{if(screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{})}).catch(()=>fsTip('Full screen was blocked. Turn your phone sideways to play in landscape.'))});
   let tt=null,tm=0;document.addEventListener('click',e=>{if(!de.classList.contains('mobile'))return;const el=e.target.closest('.ii,.st,.ebowl,.eeasel,.choice .plus,.gauge,.epal .dab,.dumpic[disabled],.bbtn[disabled]');if(!el)return;
     const t=el.getAttribute('title')||el.getAttribute('aria-label');if(!t)return;tt&&tt.remove();tt=document.createElement('div');tt.className='mtip';tt.textContent=t;document.body.append(tt);clearTimeout(tm);tm=setTimeout(()=>{tt&&tt.remove();tt=null},2600)},true)})();
 title();
