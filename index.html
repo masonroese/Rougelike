@@ -280,6 +280,13 @@ html.land .ctrl{display:none}
 html.land .pmenu{left:auto!important;right:8px!important;width:300px!important;bottom:8px!important}
 html.land .aimtip{top:50px}
 #fsBtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}#fsBtn{padding:2px 8px}
+#log{display:none!important}
+#turnban{position:fixed;inset:0;z-index:40;display:none;place-items:center;background:rgba(30,10,14,.18)}
+#turnban.show{display:grid;animation:banfade 2s ease forwards}
+#turnban b{font:400 clamp(44px,9vw,84px)/1 Chango,serif;color:#fff;-webkit-text-stroke:2px #7d1022;text-shadow:0 6px 0 #7d1022,0 10px 24px rgba(0,0,0,.35);animation:banpop 2s ease forwards}
+@keyframes banfade{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
+@keyframes banpop{0%{transform:scale(.6)}15%{transform:scale(1.08)}25%{transform:scale(1)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){#turnban b{animation:none}}
 </style>
 </head>
 <body>
@@ -596,7 +603,7 @@ function startRoom(room){
   E={...FOES[room.foe],i:0,bonus:room.bonus||0,weak:false,stun:0};if(E.bowl){E.bowl=[];E.ri=0}
   if(E.duel){E.tgt=pickTarget(0.35,0.75,'red');const rec=TARGETS[E.tgt].rec;E.deck=[];rec.forEach((c,j)=>{for(let n=0;n<c*2;n++)E.deck.push(REC[j])});
     E.deck.push(...shuffle(['white','black','blue','yellow','green','violet'].filter(k=>P[k]&&!E.deck.includes(k))).slice(0,2).flatMap(k=>[k,k]));eDraw()}
-  draw(handSize());hide();render();
+  draw(handSize());hide();render();turnBanner();
 }
 function nextFloor(){chooseRoute()}
 
@@ -659,6 +666,7 @@ const canCycle=()=>has('rack')&&C.act>=1&&C.hand.length&&(C.draw.length||C.disc.
 function cycle(i){S.cycling=false;const k=C.hand[i];if(!k||!canCycle()){render();return}C.hand.splice(i,1);C.act--;
   if(!C.draw.length){C.draw=shuffle(C.disc);C.disc=[]}const nk=C.draw.pop();C.disc.push(k);C.hand.push(nk);S.last=`You set ${P[k].n} aside and draw ${P[nk].n}.`;render()}
 const busy=()=>$('ov').classList.contains('on');
+const bannerUp=()=>S&&S.banner;
 
 // ---------- enemy ----------
 const intent=()=>E.pat[E.i];
@@ -757,8 +765,11 @@ function endTurn(){
   C.disc.push(...C.hand);C.hand=[];C.block=0;C.used=new Set();S.cycling=false;C.act=Math.max(1,ACTS+(nx.act||0));C.turn++;C.silenced=!!nx.silence;C.frail=!!nx.frail;if(nx.shaky)C.shaky=(C.shaky||0)+nx.shaky;draw(Math.max(1,handSize()+(nx.draw||0)));if(E.duel)eDraw();S.last=msg;
   render();
   if(attacked)attackFx(hp0-R.hp,blk0);
-  if(R.hp<=0)setTimeout(()=>lose(`${E.n} broke your spirit. You put down the brush.`),300);
+  if(R.hp<=0)setTimeout(()=>lose(`${E.n} broke your spirit. You put down the brush.`),300);else turnBanner();
 }
+// A big 'Turn N' in the middle of the screen for 2 seconds. It blocks clicks while it shows.
+let banT=0;function turnBanner(){let b=$('turnban');if(!b){b=document.createElement('div');b.id='turnban';b.setAttribute('aria-live','polite');document.body.append(b)}
+  b.innerHTML=`<b>Turn ${C.turn}</b>`;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');S.banner=true;clearTimeout(banT);banT=setTimeout(()=>{b.classList.remove('show');S.banner=false},2000)}
 
 // ---------- submitting and rewards ----------
 const recipeText=b=>{const c={};for(const d of b){const k=P[d.p].n+(d.foe?' (enemy)':'');c[k]=(c[k]||0)+d.w}return Object.entries(c).map(([k,n])=>`${n} ${k}`).join(', ')};
@@ -1073,7 +1084,7 @@ $('ovCard').addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{
   if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('[data-node]')){e.preventDefault();chooseNode(e.target.closest('[data-node]').dataset.node);return}
-  if(busy()||!E)return;
+  if(busy()||!E||bannerUp())return;
   const onBtn=document.activeElement&&document.activeElement.tagName==='BUTTON';
   if(e.key==='e'||e.key==='E')endTurn();
   else if(e.key==='Enter'&&!onBtn)submit();
