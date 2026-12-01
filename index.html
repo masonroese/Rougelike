@@ -316,6 +316,7 @@ html.mobile .mehp{font-size:11px;margin-top:-4px}html.mobile .mehp .track{width:
 .intent.idle{background:light-dark(#ececec,#333)!important}
 .passive{border:2px dashed var(--gilt);border-radius:10px;padding:7px 9px;font-size:13px;font-weight:800;text-align:center}
 .me>.chips{max-width:200px}.me>.chips span{padding:2px 7px}
+.splot{display:inline-block;width:26px;height:24px;margin-right:8px;vertical-align:-7px;background:var(--c);border-radius:52% 44% 56% 40% / 48% 58% 42% 54%;border:2px solid rgba(0,0,0,.25);box-shadow:inset -3px -4px 0 rgba(0,0,0,.15),inset 2px 2px 0 rgba(255,255,255,.35)}
 </style>
 </head>
 <body>
@@ -1081,7 +1082,7 @@ function showSettings(){
 }
 function showPalette(){
   const counts=R.ink;
-  show(`<h3>Your palette</h3><p class="desc">${R.deck.length} bottles holding ${tubes()} pours. You draw ${handSize()} bottles each turn. Every pour or use spends paint for the rest of the run.</p>${R.upg.length?`<p><b>Inspirations:</b> ${R.upg.map(k=>`${UPG[k][0]} (${UPG[k][1]})`).join(', ')}</p>`:''}<table>${KEYS.filter(k=>counts[k]).map(k=>`<tr><td><span class="blob" style="background:${P[k].hex};width:20px;height:20px;vertical-align:-4px"></span> ${counts[k]} × ${P[k].n}<br><span class="desc">${(P[k].basic?'Basic':RAR[P[k].r])}</span></td><td>${paintTxt(k)}</td></tr>`).join('')}</table><div class="row"><button class="primary" data-close>Close</button></div>`);
+  show(`<h3>Your palette</h3><p class="desc">${R.deck.length} bottles holding ${tubes()} pours. You draw ${handSize()} bottles each turn. Every pour or use spends paint for the rest of the run.</p>${R.upg.length?`<p><b>Inspirations:</b> ${R.upg.map(k=>`${UPG[k][0]} (${UPG[k][1]})`).join(', ')}</p>`:''}<table>${KEYS.filter(k=>counts[k]).map(k=>`<tr><td><span class="splot" style="--c:${P[k].hex}"></span>${counts[k]} × ${P[k].n}<br><span class="desc">${(P[k].basic?'Basic':RAR[P[k].r])}</span></td><td>${paintTxt(k)}</td></tr>`).join('')}</table><div class="row"><button class="primary" data-close>Close</button></div>`);
 }
 function showBook(){
   const fx=KEYS.map(k=>`<tr><td>${P[k].n}<br><span class="desc">${(P[k].basic?'Basic':RAR[P[k].r])}</span></td><td>${book.seen[k]?paintTxt(k):'<span class="desc">Play it once to learn what it does.</span>'}</td></tr>`).join('');
