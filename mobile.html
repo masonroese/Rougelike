@@ -288,6 +288,17 @@ html.land .aimtip{top:50px}
 @keyframes banfade{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
 @keyframes banpop{0%{transform:scale(.6)}15%{transform:scale(1.08)}25%{transform:scale(1)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){#turnban b{animation:none}}
+#tStars{display:none!important}
+.foe.multi{flex-direction:row!important;align-items:flex-start;gap:2px;width:auto!important;right:1.5%;top:6%}
+.foe.multi .funit{display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:20px;padding:4px 6px;position:relative}
+.foe.multi .row2>svg{width:88px!important;height:88px!important}
+.foe.multi .funit{width:112px}.foe.multi .who{font-size:12px;line-height:1.1}.foe.multi .intent{padding:4px 7px;gap:6px}
+.choosing .funit{cursor:pointer;animation:aimglow 1.1s ease-in-out infinite;box-shadow:0 0 0 4px rgba(232,180,58,.7),0 0 22px 6px rgba(232,180,58,.55)}
+@keyframes aimglow{0%,100%{box-shadow:0 0 0 3px rgba(232,180,58,.55),0 0 14px 3px rgba(232,180,58,.35)}50%{box-shadow:0 0 0 5px rgba(232,180,58,.9),0 0 26px 8px rgba(232,180,58,.6)}}
+.mewrap .borrow{position:absolute;left:206px;top:-2px;z-index:2;margin:0}
+html.mobile .mewrap .borrow{position:static;grid-area:pal;justify-self:end;align-self:end}
+html.mobile .foe.multi{display:flex!important;justify-content:center;grid-template-areas:none}html.mobile .foe.multi .row2>svg{width:70px!important;height:70px!important}
+html.land .foe.multi .row2>svg{width:72px!important;height:72px!important}
 </style>
 </head>
 <body>
@@ -307,13 +318,13 @@ html.land .aimtip{top:50px}
   <section class="stage" id="stage">
     <div class="log" id="log"></div>
     <div class="foe" id="foe"></div>
-    <div class="turnbox"><div class="acts" id="acts"></div><button id="submit" class="primary">Submit mix</button><button id="endturn">End turn (E)</button></div>
+    <div class="turnbox"><div class="acts" id="acts"></div><button id="submit" class="primary">Complete mix</button><button id="endturn">End turn (E)</button></div>
     <div class="pmenu" id="pmenu" hidden></div>
     <div class="aimtip" id="aimtip" hidden></div>
     <div class="bench">
-      <div class="mewrap"><div class="pal" id="hand" aria-label="Your palette"></div><div class="me" id="me"></div></div>
+      <div class="mewrap"><div class="pal" id="hand" aria-label="Your palette"></div><div class="borrow" id="borrow"></div><div class="me" id="me"></div></div>
       <div class="bowl"><div id="bowl" data-bowl="me" role="button" aria-label="Your bowl"></div><div class="doses" id="doses"></div><button class="dumpic" id="dump" title="Dump bowl: throw out everything in your bowl (costs 2 actions)" aria-label="Dump bowl, costs 2 actions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg></button></div>
-      <div class="easel"><div class="frame"><div class="canvas" id="target"></div></div><svg class="legs" viewBox="0 0 96 40" aria-hidden="true"><path d="M48 0L18 40M48 0L78 40M48 0V36" stroke="#8a6418" stroke-width="5" stroke-linecap="round"/></svg><div class="tname" id="tName"></div><div class="stars" id="tStars"></div><div class="borrow" id="borrow"></div></div>
+      <div class="easel"><div class="frame"><div class="canvas" id="target"></div></div><svg class="legs" viewBox="0 0 96 40" aria-hidden="true"><path d="M48 0L18 40M48 0L78 40M48 0V36" stroke="#8a6418" stroke-width="5" stroke-linecap="round"/></svg><div class="tname" id="tName"></div><div class="stars" id="tStars"></div></div>
       <div class="gauges" id="gauges"></div>
     </div>
   </section>
@@ -472,7 +483,7 @@ let SET={preview:true};try{SET=Object.assign(SET,JSON.parse(localStorage.getItem
 const saveSet=()=>{try{localStorage.setItem('rougelike-settings',JSON.stringify(SET))}catch(e){}};
 
 // ---------- run and route ----------
-let R,S,C,E,RM=null,queue=[],offered=[],after=null;
+let R,S,C,E,EN=[],RM=null,queue=[],offered=[],after=null;
 const has=k=>R.upg.includes(k);
 const handSize=()=>HAND+(has('grip')?1:0);
 const tolOf=()=>r1(RM.tol+(has('steady')?0.2:0));
@@ -486,15 +497,16 @@ function savedRun(){try{const x=JSON.parse(localStorage.getItem(RUNKEY)||'null')
 function resumeRun(){const x=savedRun();if(!x)return title();R=Object.assign(newR(),x,{used:new Set(x.used||[])});RM=null;E=null;chooseRoute()}
 function title(){stash=null;RM=null;E=null;R=newR();render();const sv=savedRun();
   show(`<div class="title"><h1><img src="${LOGO}" alt="Rougelike"></h1><p class="desc">Mix the colour. Survive the critics. Don't run out of paint.</p><div class="tmenu"><button class="primary" data-act>New game</button>${sv?`<button data-resume>Resume game<small>Room ${Math.min(sv.floor+1,FLOORS)} of ${FLOORS} · ${sv.hp} mental health</small></button>`:''}<button data-tset>Settings</button><button data-thelp>How to play</button><button class="dev" data-dev>Dev mode</button></div></div>`)}
-function devMenu(){show(`<h3>Dev mode</h3><p class="desc">Jump straight into a fight with a reasonable kit for that point in a run. Dev runs aren't saved or counted.</p><div class="tmenu"><button data-devgo="battle">Battle<small>Room 2 supplies</small></button><button data-devgo="elite">Elite fight<small>Room 5 supplies</small></button><button data-devgo="rival">Rival painter<small>Room 5 supplies</small></button><button data-devgo="boss">Boss battle<small>End-of-run supplies</small></button><button data-devgo="shop">Shop<small>Room 5 supplies, 300 coins</small></button><button data-tback>Back</button></div>`)}
+function devMenu(){show(`<h3>Dev mode</h3><p class="desc">Jump straight into a fight with a reasonable kit for that point in a run. Dev runs aren't saved or counted.</p><div class="tmenu"><button data-devgo="battle">Battle<small>Room 2 supplies</small></button><button data-devgo="gang">Gang of critics<small>3 critics, room 4 supplies</small></button><button data-devgo="elite">Elite fight<small>Room 5 supplies</small></button><button data-devgo="rival">Rival painter<small>Room 5 supplies</small></button><button data-devgo="boss">Boss battle<small>End-of-run supplies</small></button><button data-devgo="shop">Shop<small>Room 5 supplies, 300 coins</small></button><button data-tback>Back</button></div>`)}
 function devRun(type){
   R=newR();R.dev=true;R.map=genMap();R.pos=null;R.path=[];
-  const f={battle:1,elite:4,rival:4,boss:FLOORS,shop:4}[type],n={battle:2,elite:5,rival:5,boss:8,shop:5}[type];R.floor=f;
+  const f={battle:1,gang:3,elite:4,rival:4,boss:FLOORS,shop:4}[type],n={battle:2,gang:4,elite:5,rival:5,boss:8,shop:5}[type];R.floor=f;
   const byR=r=>shuffle(REWARD.filter(k=>P[k].r===r&&!P[k].only));
   const give=[...byR(0).slice(0,Math.ceil(n/2)),...byR(1).slice(0,Math.floor(n/3)),...byR(2).slice(0,Math.floor(n/4))];
   give.forEach(k=>addInk(k,PACK[P[k].r]));
   if(type==='boss'){R.hp=60;R.coins=150;R.upg=shuffle(Object.keys(UPG)).slice(0,2);COMMON.forEach(k=>R.ink[k]=(R.ink[k]||0)+1)}else R.coins=50+f*25;
   if(type==='shop'){R.coins=300;offered=[makeRoom('shop')];enterRoute(0);return}
+  if(type==='gang'){RM_FORCE_MULTI=3;const rm=makeRoom('battle');RM_FORCE_MULTI=0;RM=null;startRoom(rm);return}
   RM=null;startRoom(makeRoom(type));
 }
 function newRun(count=true){
@@ -520,6 +532,9 @@ function pickTarget(lo,hi,fam){
   if(!pool.length)pool=Object.keys(TARGETS);
   const n=pick(pool);R.used.add(n);return n;
 }
+let RM_FORCE_MULTI=0;
+const SPL=['blue','black','white','yellow'];
+const ROLEPAT={atk:()=>[['atk',3],['splash',pick(SPL)],['atk',4],['multi',2,2],['splash',pick(SPL)]],sup:()=>[['buffally',1],['shaky',2],['silence'],['buffally',1],['drowsy',1],['frail']]};
 function makeRoom(type){
   const f=R.floor;
   if(type==='event')return{type,title:'? room'};
@@ -529,6 +544,10 @@ function makeRoom(type){
   // Early rooms ask for any colour on the wheel; from room 4 on, reds take over.
   const g=f+(elite?1:0),fam=Math.random()<Math.min(1,Math.max(0,(g-2)/4))?'red':'wheel',lo=Math.min(0.75,f/8*0.7+(elite?0.15:0));
   pickTol=r1(Math.max(0.6,1.8-f*0.14-(elite?0.2:0)));
+  // From room 3, some plain battles are a gang: one critic cheers the others on and heckles you, the rest critique and splash.
+  if(type==='battle'&&(f>=2&&Math.random()<0.3||RM_FORCE_MULTI)){const n=RM_FORCE_MULTI||(f>=5&&Math.random()<0.3?3:2),ks=shuffle(['imp','rat','cat','guard','moth']);
+    const foes=[...ks.slice(0,n-1).map(k=>({k,role:'atk'})),{k:ks[n-1],role:'sup'}];
+    return{type,multi:n,title:'Gang of critics',foe:foes[0].k,foes,tol:r1(Math.max(0.9,2.1-f*0.14)),targets:foes.map(()=>pickTarget(lo,lo+0.3,fam)),bonus:Math.floor(f/2)}}
   return{type,title:rival?'Rival painter':elite?'Elite battle':'Battle',foe:rival?'rival':elite?pick(['golem','knight']):pick(['imp','rat','guard','cat','moth']),
     tol:r1(Math.max(0.6,1.8-f*0.14-(elite?0.2:0))),targets:[pickTarget(lo,lo+0.3,fam)],bonus:Math.floor(f/2)};
 }
@@ -602,6 +621,7 @@ function startRoom(room){
   S={ti:0,bowl:[],usedDropper:false,usedScraper:false,again:false,last:''};
   C={act:ACTS+(has('brush')?1:0),block:has('apron')?8:0,ward:0,turn:1,draw:shuffle(R.deck),hand:[],disc:[],used:new Set()};
   E={...FOES[room.foe],i:0,bonus:room.bonus||0,weak:false,stun:0};if(E.bowl){E.bowl=[];E.ri=0}
+  EN=room.foes?room.foes.map((o,j)=>({...FOES[o.k],role:o.role,pat:ROLEPAT[o.role](),i:j%2,bonus:room.bonus||0,weak:false,stun:0,id:j})):[E];E=EN[0];
   if(E.duel){E.tgt=pickTarget(0.35,0.75,'red');const rec=TARGETS[E.tgt].rec;E.deck=[];rec.forEach((c,j)=>{for(let n=0;n<c*2;n++)E.deck.push(REC[j])});
     E.deck.push(...shuffle(['white','black','blue','yellow','green','violet'].filter(k=>P[k]&&!E.deck.includes(k))).slice(0,2).flatMap(k=>[k,k]));eDraw()}
   draw(handSize());hide();render();turnBanner();
@@ -705,10 +725,11 @@ const ii=(k,tip,n,col)=>`<span class="ii" title="${tip}" aria-label="${tip}" tab
 function actIcon([t,a,b]){const wk=v=>{v=Math.max(0,v);return E.weak?Math.floor(v/2):v},w=E.weak?' (weakened)':'',bn=Math.max(0,E.bonus);
   if(t==='atk')return ii('atk',`Critique: you lose ${wk(a+E.bonus)} mental health${w}`,wk(a+E.bonus));
   if(t==='multi')return ii('atk',`Critiques ${b} times for ${wk(a+E.bonus)} each${w}`,`${wk(a+E.bonus)}×${b}`);
-  if(t==='splash')return ii('bottle',`Pours ${P[a].n} into your bowl`,undefined,P[a].hex);
-  if(t==='pour')return ii('bottle','Pours a paint from their palette into a bowl: theirs if it helps them, otherwise yours. They may dump their own bowl instead.');
+  if(t==='splash')return ii('bottle',`Splashes ${P[a].n} into your bowl`,undefined,P[a].hex);
+  if(t==='pour')return ii('bottle','Splashes a paint from their palette into a bowl: theirs if it helps them, otherwise yours. They may dump their own bowl instead.');
   if(t==='mix')return ii('bottle','Pours 2 doses into their own bowl')+ii('bottle',`A finished mix costs you ${MASTER+bn} mental health`);
   if(t==='buff')return ii('up',`Sharpens up: critiques +${a}`,'+'+a);
+  if(t==='buffally')return ii('up',`Cheers on the other critics: their critiques +${a}`,'+'+a);
   if(t==='focus')return ii('focus','Focus: the next critique is doubled');
   if(t==='shaky')return ii('shaky',`Jostle: your next ${a} pours land at random sizes`,a);
   if(t==='silence')return ii('silence','Hush: no powers on your next turn');
@@ -723,7 +744,7 @@ function intentHtml(){
 }
 function hit(n){n=Math.max(0,n);n=E.weak?Math.floor(n/2):n;const ab=Math.min(C.block,n);C.block-=ab;R.hp=Math.max(0,R.hp-(n-ab));return n-ab}
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-function attackFx(dmg,blk){if(calm())return;const fs=$('foe').querySelector('svg');if(fs){fs.classList.remove('lunge');void fs.offsetWidth;fs.classList.add('lunge')}
+function attackFx(dmg,blk,ids){if(calm())return;const fl=EN.length>1&&ids&&ids.length?ids.map(i=>$('foe').querySelector(`[data-fi="${i}"] .row2>svg`)):[$('foe').querySelector('svg')];fl.forEach(fs=>{if(fs){fs.classList.remove('lunge');void fs.offsetWidth;fs.classList.add('lunge')}});
   setTimeout(()=>{const me=$('me'),ms=me.querySelector('svg:not(.shield svg)');const svg=[...me.querySelectorAll(':scope > svg')].pop();if(svg){svg.classList.remove('recoil');void svg.offsetWidth;svg.classList.add('recoil')}
     const d=document.createElement('span');d.className='dmg'+(dmg?'':' blk');d.textContent=dmg?'−'+dmg:'Blocked';me.append(d);setTimeout(()=>d.remove(),1000)},260)}
 function endTurn(){
@@ -739,11 +760,12 @@ function endTurn(){
     if(helps){E.hand.splice(E.hand.indexOf(own),1);E.bowl.push({p:own,w:1});ownPours++;msgs.push(`${E.n} pours ${P[own].n} into their bowl (${eDoses()} of ${EFILL}).`);return}
     let bad=E.hand[0],bv=-1;const t=target();for(const k of new Set(E.hand)){const m=meters([...S.bowl,{p:k,w:1}]);const v=m?Math.max(...[0,1,2].map(i=>Math.abs(dlt(m,t,i)))):0;if(v>bv){bv=v;bad=k}}
     E.hand.splice(E.hand.indexOf(bad),1);
-    if(C.ward){C.ward--;msgs.push(`Your ward deflects ${E.n}'s ${P[bad].n}.`)}else{S.bowl.push({p:bad,w:1,foe:true});msgs.push(`${E.n} pours ${P[bad].n} into your bowl.`)}};
+    if(C.ward){C.ward--;msgs.push(`Your ward deflects ${E.n}'s ${P[bad].n}.`)}else{S.bowl.push({p:bad,w:1,foe:true});msgs.push(`${E.n} splashes ${P[bad].n} into your bowl.`)}};
   const doAct=([t,a,b])=>{let msg='';
     const fx=E.focus?2:1;
     const quip=()=>E.says?`"${pick(E.says)}" `:'';
     if(t==='pour'){bossPour();return}
+    if(t==='buffally'){const others=EN.filter(o=>o!==E);others.forEach(o=>o.bonus+=a);msgs.push(`${E.n} cheers on ${others.map(o=>o.n).join(' and ')||'nobody'}. Critiques +${a}.`);return}
     if(t==='atk'){attacked=true;msg=`${E.n} critiques you. ${quip()}You lose ${hit((a+E.bonus)*fx)} mental health.`;E.weak=false;E.focus=false}
     else if(t==='multi'){attacked=true;let d=0;for(let i=0;i<b;i++)d+=hit((a+E.bonus)*(i?1:fx));E.focus=false;msg=`${E.n} critiques you ${b} times. ${quip()}You lose ${d} mental health.`;E.weak=false}
     else if(t==='splash'){if(C.ward){C.ward--;msg=`Your ward deflects the ${P[a].n} splash.`}else{S.bowl.push({p:a,w:1,foe:true});msg=`${E.n} splashes ${P[a].n} into your bowl.`}}
@@ -759,13 +781,17 @@ function endTurn(){
     else if(t==='frail'){nx.frail=true;msg=`${E.n} makes you brittle. Powers give half Block next turn.`}
     else if(t==='smear'){S.tlab=blendLab([[targetLab(),0.8],[P[a].lab,0.2]]);msg=`${E.n} smears ${P[a].n} into the target. The colour you need has shifted.`}
     msgs.push(msg)};
-  if(E.stun){E.stun--;msgs.push(`${E.n} is stunned and does nothing.`)}
-  else{plan().forEach(doAct);E.i=(E.i+1)%E.pat.length}
+  const acted=[];
+  for(const f of EN.slice()){E=f;const h0=R.hp,b0=C.block;
+    if(E.stun){E.stun--;msgs.push(`${E.n} is stunned and does nothing.`)}
+    else{plan().forEach(doAct);E.i=(E.i+1)%E.pat.length}
+    if(R.hp<h0||C.block<b0)acted.push(f.id)}
+  E=EN[0];
   const msg=msgs.join(' ');
   if(E.duel&&eDone()){S.last=msg;render();setTimeout(()=>lose(`${E.n} finished their ${esc(E.tgt)} before you finished yours. "Now <i>that</i> is how it's done."`),300);return}
   C.disc.push(...C.hand);C.hand=[];C.block=0;C.used=new Set();S.cycling=false;C.act=Math.max(1,ACTS+(nx.act||0));C.turn++;C.silenced=!!nx.silence;C.frail=!!nx.frail;if(nx.shaky)C.shaky=(C.shaky||0)+nx.shaky;draw(Math.max(1,handSize()+(nx.draw||0)));if(E.duel)eDraw();S.last=msg;
   render();
-  if(attacked)attackFx(hp0-R.hp,blk0);
+  if(attacked)attackFx(hp0-R.hp,blk0,acted);
   if(R.hp<=0)setTimeout(()=>lose(`${E.n} broke your spirit. You put down the brush.`),300);else turnBanner();
 }
 // A big 'Turn N' in the middle of the screen for 2 seconds. It blocks clicks while it shows.
@@ -776,13 +802,14 @@ let banT=0;function turnBanner(){let b=$('turnban');if(!b){b=document.createElem
 const recipeText=b=>{const c={};for(const d of b){const k=P[d.p].n+(d.foe?' (enemy)':'');c[k]=(c[k]||0)+d.w}return Object.entries(c).map(([k,n])=>`${n} ${k}`).join(', ')};
 function submit(){
   const m=meters(S.bowl),t=target();
-  if(!inBand(m,t,tolOf())||busy()||S.tossing)return;
+  if(!inBand(m,t,tolOf())||busy()||S.tossing||bannerUp())return;
+  if(EN.length>1){S.choosing=!S.choosing;S.menu=null;S.aim=null;render();return}
   S.tossing=true;const more=RM.targets.length>S.ti+1;
   tossFx(labCss(bowlLab(S.bowl)),!more,()=>{S.tossing=false;doSubmit()});
 }
 // The painter flings the bowl: it arcs over to the enemy and splashes them in the finished colour.
-function tossFx(col,vanish,done){
-  const from=$('bowl').getBoundingClientRect(),foe=$('foe'),fsvg=foe.querySelector('svg'),to=(fsvg||foe).getBoundingClientRect();
+function tossFx(col,vanish,done,unit){
+  const from=$('bowl').getBoundingClientRect(),foe=unit||$('foe'),fsvg=foe.querySelector('.row2>svg')||foe.querySelector('svg'),to=(fsvg||foe).getBoundingClientRect();
   if(calm()||!fsvg||!from.width){done();return}
   const b=document.createElement('div');b.className='toss';b.innerHTML=bowlSvg(col);b.style.cssText+=`left:${from.left}px;top:${from.top}px;width:${from.width}px`;document.body.append(b);$('bowl').style.visibility='hidden';
   const dx=to.left+to.width/2-(from.left+from.width/2),dy=to.top+to.height/2-(from.top+from.height/2);
@@ -795,6 +822,13 @@ function tossFx(col,vanish,done){
     setTimeout(()=>{foe.querySelectorAll('.splat').forEach(x=>x.remove());foe.classList.remove('gone');$('bowl').style.visibility='';done()},vanish?1000:650)};
   anim.onfinish=land;setTimeout(land,800);
 }
+// In a gang fight, a finished painting knocks out the critic you throw it at.
+function throwAt(id){const f=EN.find(o=>o.id===id);if(!f||S.tossing)return;S.choosing=false;S.tossing=true;render();
+  const el=$('foe').querySelector(`[data-fi="${id}"]`);
+  tossFx(labCss(bowlLab(S.bowl)),true,()=>{S.tossing=false;
+    const m=meters(S.bowl),t=target(),name=RM.targets[S.ti],recipe=recipeText(S.bowl),p=precise(m,t);const list=book.recipes[name]=book.recipes[name]||[];const ex=list.find(x=>x.r===recipe);if(ex)ex.p=ex.p||p;else list.push({r:recipe,p});saveBook();
+    if(EN.length>1){EN=EN.filter(o=>o!==f);E=EN[0];S.ti++;S.bowl=[];S.tlab=null;render();return}
+    doSubmit()},el)}
 function doSubmit(){
   const m=meters(S.bowl),t=target();
   if(!inBand(m,t,tolOf())||busy())return;
@@ -811,7 +845,7 @@ function doSubmit(){
   // More gauges in the perfect zone means better paint and more coins. All three guarantees a legendary.
   const odds=(elite?[[.15,.6,.25],[.05,.6,.35],[0,.5,.5],[0,.5,.5]]:[[.7,.25,.05],[.5,.38,.12],[.3,.45,.25],[.2,.5,.3]])[np];
   E=null;
-  let coins=elite?rint(28,40):rint(12,20),notes=[];
+  let coins=(elite?rint(28,40):rint(12,20))+(RM.multi?10*(RM.multi-1):0),notes=[];
   coins+=[0,6,14,30][np]+(p&&has('perfect')?15:0);
   if(has('piggy'))coins+=8;
   R.coins+=coins;notes.push(`You earn ${coins} coins.`);
@@ -953,7 +987,9 @@ function render(){
   const t=target(),m=meters(S.bowl),name=RM.targets[S.ti],tol=tolOf();
   $('log').innerHTML=`<b>${esc(RM.title)}${RM.targets.length>1?` · mix ${S.ti+1} of 2`:''} · turn ${C.turn}</b><br>${esc(S.last||'Pour paints to mix the colour on the easel, or use them for their powers.')}`;
   $('foe').classList.toggle('hasbowl',!!E.bowl);
-  $('foe').innerHTML=`${intentHtml()}${ePalHtml()}<div class="row2">${foeArt()}${ebowlHtml()}${eSideHtml()}</div><div class="who">${esc(E.n)}</div><div class="chips">${statusIcons()}</div>`;
+  if(EN.length>1){const keep=E;$('foe').innerHTML=EN.map(f=>{E=f;return`<div class="funit${f.role==='sup'?' sup':''}" data-fi="${f.id}" role="button" aria-label="${esc(f.n)}">${intentHtml()}<div class="row2">${foeArt()}</div><div class="who">${esc(f.n)}</div><div class="chips">${statusIcons()}</div></div>`}).join('');E=keep}
+  else $('foe').innerHTML=`${intentHtml()}${ePalHtml()}<div class="row2">${foeArt()}${ebowlHtml()}${eSideHtml()}</div><div class="who">${esc(E.n)}</div><div class="chips">${statusIcons()}</div>`;
+  $('foe').classList.toggle('multi',EN.length>1);$('stage').classList.toggle('choosing',!!S.choosing);
   const popB=C.block>(S.shownBlock||0);S.shownBlock=C.block;
   $('me').innerHTML=`${C.block?`<div class="shield${popB?' pop':''}" title="Block: absorbs ${C.block} damage this turn"><svg viewBox="0 0 42 48" aria-hidden="true"><path d="M21 2 L39 8 V22 C39 34 31 42 21 46 C11 42 3 34 3 22 V8 Z" fill="#3d7bd4" stroke="#fff" stroke-width="3"/></svg><b>${C.block}</b></div>`:''}<div class="chips">${C.ward?`<span>Ward ${C.ward}</span>`:''}${C.shaky?`<span class="bad">Shaky ×${C.shaky}</span>`:''}${C.silenced?'<span class="bad">Silenced</span>':''}${C.frail?'<span class="bad">Brittle</span>':''}</div>${meSvg}`;
   $('target').style.background=labCss(targetLab());$('tName').textContent=name+(S.tlab?' (smeared)':'');$('tStars').textContent=stars(name);
@@ -971,7 +1007,7 @@ function render(){
   $('dropper').textContent=S.usedDropper?'Dropper used':S.again?'Dropper ready: replay a colour':'Dropper: replay a colour';
   $('scraper').hidden=!has('scraper');$('scraper').disabled=S.usedScraper||!S.bowl.length;$('scraper').textContent=S.usedScraper?'Scraper used':'Scraper: take back last dose';
   $('cycle').hidden=!has('rack');$('dump').disabled=!S.bowl.length||C.act<DUMP;$('cycle').disabled=!canCycle();$('cycle').classList.toggle('on',!!S.cycling);$('cycle').textContent=S.cycling?'Pick a paint to cycle out':'Cycle a bottle (1 action)';$('submit').disabled=!ok;
-  $('submit').textContent=precise(m,t)?'Submit: perfect':'Submit mix';
+  $('submit').textContent=S.choosing?'Pick a critic':precise(m,t)?'Complete: perfect':'Complete mix';
 }
 function showSettings(){
   show(`<h3>Settings</h3><label class="toggle"><input type="checkbox" id="setPreview" ${SET.preview?'checked':''}> Show a preview swatch of the mix in each paint's menu</label><p class="desc">On by default. Turn it off to mix purely by eye. Settings are saved in this browser.</p><div class="row"><button class="primary" data-close>Done</button></div>`);
@@ -996,7 +1032,6 @@ function intro(first){show(`<h3>Roug<span style="color:#c1272d">e</span>like</h3
 <li>Every enemy is a critic. They show their next move: a critique (it costs you mental health, and Block soaks it up), a splash of paint into your bowl, a buff, or a debuff on your next turn (random pour sizes, no powers, fewer draws or actions, or half Block). Elites and the boss can also smear paint into the target colour, shifting what you need to mix. End your turn and they act. Your ${MAXHP} mental health lasts the whole run.</li>
 <li>Three gauges beside the easel compare your mix to the target. <b>Light</b>: how light or dark it is (White lightens, Black darkens). <b>Hue</b>: where it sits on the colour wheel. The ends of the bar name the neighbouring hues, like pink and orange for a red, or yellow and teal for a green. <b>Vivid</b>: how strong the colour is versus greyish (pure colours are vivid; Black, White and the opposite colour grey it out). Each gauge has the target in the middle. The marker sits above it when your mix is too light, orange or vivid, and below it when it's too dark, pink or grey. Get the marker into the light green zone to pass, or the dark green centre for a perfect match. Get all three green and submit.</li>
 <li>After a win, pick one of three new colours or refill a basic bottle. The basics are scarce and you start with only a few pours, so before long you'll be mixing with the colours you've won: greens, oranges, violets and the rest. Uncommon and legendary ones mix well, hit hard, or both. Each gauge you land in the dark green centre earns more coins and rarer paint, and a perfect match on all three guarantees a legendary. Elites offer rarer paint too. A colour you already have refills its bottle, so stocking up never clogs your draws.</li>
-<li>Reds are rated one to five stars. Early rooms ask for easy ones, and later rooms, elites and the boss ask for harder ones.</li>
 <li>You start with 50 coins and earn more for each battle. Spend them in shops on paint, a once-per-shop upgrade to one basic colour's power, Inspirations (lasting bonuses) or removing a bottle.</li>
 <li>Each run has a branching map you can check from the top bar at any time. Plan your path through Battles, Elites (better rewards), one Rival painter, Shops and ? rooms. After ${FLOORS} rooms, the boss.</li>
 <li>Keys: E ends your turn, Enter submits, Esc cancels a pour.</ul>
@@ -1011,10 +1046,11 @@ $('pmenu').addEventListener('click',e=>{e.stopPropagation();const a=e.target.clo
   if(c){S.menu=null;cycle(+c.dataset.cyc);return}
   if(u){S.menu=null;playCard(+u.dataset.use,'use');return}
 });
-$('stage').addEventListener('click',e=>{const b=e.target.closest('[data-bowl]');
+$('stage').addEventListener('click',e=>{if(S&&S.choosing){const u=e.target.closest('.funit');if(u){throwAt(+u.dataset.fi);return}if(!e.target.closest('#submit')){S.choosing=false;render()}return}
+  const b=e.target.closest('[data-bowl]');
   if(S&&S.aim&&b){const k=S.aim;S.aim=null;playCard(C.hand.indexOf(k),'pour',b.dataset.bowl);return}
   if(S&&(S.aim||S.menu)&&!e.target.closest('#pmenu,#hand')){S.aim=null;S.menu=null;S.peek=null;render()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S&&(S.aim||S.menu||S.cycling)){S.aim=null;S.menu=null;S.peek=null;S.cycling=false;render()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S&&(S.aim||S.menu||S.cycling||S.choosing)){S.aim=null;S.menu=null;S.peek=null;S.cycling=false;S.choosing=false;render()}});
 $('dropper').addEventListener('click',()=>{if(!S.usedDropper){S.again=!S.again;render()}});
 $('scraper').addEventListener('click',scrape);
 $('pmenu').addEventListener('input',e=>{const r=e.target.closest('[data-amt]');if(!r)return;S.amt=S.amt||{};S.amt[r.dataset.amt]=+r.value;r.nextElementSibling.textContent=Math.round(r.value*100)+'%';const k=r.dataset.amt,pv=$('pmenu').querySelector('.pvbox .pv');if(pv)pv.outerHTML=preview(k,amt(k));if(S.aim)$('aimtip').textContent=`Click a bowl to pour ${P[S.aim].n} (${Math.round(amt(S.aim)*100)}%). Esc cancels.`;
@@ -1105,7 +1141,7 @@ document.addEventListener('keydown',e=>{
   let tt=null,tm=0;document.addEventListener('click',e=>{if(!de.classList.contains('mobile'))return;const el=e.target.closest('.ii,.st,.ebowl,.eeasel,.choice .plus,.gauge,.epal .dab,.dumpic[disabled],.bbtn[disabled]');if(!el)return;
     const t=el.getAttribute('title')||el.getAttribute('aria-label');if(!t)return;tt&&tt.remove();tt=document.createElement('div');tt.className='mtip';tt.textContent=t;document.body.append(tt);clearTimeout(tm);tm=setTimeout(()=>{tt&&tt.remove();tt=null},2600)},true)})();
 title();
-window.__rl={target,targetLab,get R(){return R},get S(){return S},get C(){return C},get E(){return E},get RM(){return RM},playCard,endTurn,submit,meters,TARGETS,P};
+window.__rl={target,targetLab,get R(){return R},get S(){return S},get C(){return C},get E(){return E},get RM(){return RM},playCard,endTurn,submit,throwAt,get EN(){return EN},meters,TARGETS,P};
 }
 </script>
 </body>
