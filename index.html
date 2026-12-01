@@ -512,7 +512,7 @@ const saveSet=()=>{try{localStorage.setItem('rougelike-settings',JSON.stringify(
 let R,S,C,E,EN=[],RM=null,queue=[],offered=[],after=null;
 const has=k=>R.upg.includes(k);
 const handSize=()=>HAND+(has('grip')?1:0);
-const tolOf=()=>r1(RM.tol+(has('steady')?0.2:0));
+const tolOf=()=>r1(RM.tol+(has('steady')?0.1:0));
 const rint=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 const owned=()=>new Set(R.deck.map(baseOf));
 const EHAND=3,EFILL=8;const RUNKEY='rougelike-run';
