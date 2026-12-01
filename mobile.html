@@ -318,6 +318,7 @@ html.mobile .mehp{font-size:11px;margin-top:-4px}html.mobile .mehp .track{width:
 .passive{border:2px dashed var(--gilt);border-radius:10px;padding:7px 9px;font-size:13px;font-weight:800;text-align:center}
 .me>.chips{max-width:200px}.me>.chips span{padding:2px 7px}
 .splot{display:inline-block;width:26px;height:24px;margin-right:8px;vertical-align:-7px;background:var(--c);border-radius:52% 44% 56% 40% / 48% 58% 42% 54%;border:2px solid rgba(0,0,0,.25);box-shadow:inset -3px -4px 0 rgba(0,0,0,.15),inset 2px 2px 0 rgba(255,255,255,.35)}
+.eeasel svg.eback{width:54px!important;height:70px!important}html.mobile .eeasel svg.eback{width:36px!important;height:46px!important}
 </style>
 </head>
 <body>
@@ -455,6 +456,7 @@ const UPG={dropper:['Dropper','Click its icon in battle: once per battle, play a
   grip:['Wide grip','Draw 4 bottles a turn instead of 3.'],brush:['Second brush','+1 action on your first turn of each battle.'],
   piggy:['Piggy bank','+8 coins after each battle.'],air:['Fresh air','Heal 6 after each battle.'],
   perfect:['Perfectionist','Perfect matches (all three gauges) earn 15 extra coins.'],
+  mirror:['Hand mirror','The Rival painter\'s easel is turned away from you. With this you can see what they are painting and how close they are.'],
   rack:['Bottle rack','Click its icon in battle to cycle: spend 1 action to set a bottle on your palette aside and draw another.']};
 // Inspirations you click to use. They get a blue icon.
 const ACTIVE={rack:{go:'Cycle a bottle (1 action)',ok:()=>canCycle(),act:()=>{S.cycling=true}},
@@ -747,10 +749,14 @@ function ePour(){let best=null,bv=1e9;for(const k of new Set(E.hand))for(const w
   if(best){E.bowl.push(best);return best}return null}
 const eClose=()=>{const l=eLab();if(!l)return 99;const m=labMeters(l),t=eTarget();return Math.max(...[0,1,2].map(i=>Math.abs(dlt(m,t,i))))};
 const ETOL=0.9,MASTER=10;
-function eSideHtml(){if(!E.duel)return'';const t=TARGETS[E.tgt];return`<div class="eeasel" title="${esc(E.n)} is painting ${esc(E.tgt)}. If they match it before you match yours, you lose."><div class="frame"><div class="canvas" style="background:${t.hex||labCss(t.lab)}"></div></div><small>${esc(E.tgt)}</small></div>`}
+// The Rival's easel faces away from you, unless you have the Hand mirror.
+const EASEL_BACK=`<svg class="eback" viewBox="0 0 54 70" aria-hidden="true"><path d="M27 4L10 68M27 4l17 64M27 4v64" stroke="#8a6418" stroke-width="3" stroke-linecap="round"/><rect x="5" y="10" width="44" height="36" rx="2" fill="#d9c6a4" stroke="#8a6418" stroke-width="2.5"/><path d="M5 28h44M27 10v36" stroke="#a8875a" stroke-width="2.5"/><path d="M10 50h34" stroke="#8a6418" stroke-width="3" stroke-linecap="round"/></svg>`;
+function rivalEasel(){if(has('mirror')){const l=eLab(),c=eClose();return`<div class="eeasel" title="Thanks to your Hand mirror you can see the Rival's canvas: their mix so far."><div class="frame"><div class="canvas" style="background:${l?labCss(l):'#f4efe6'}"></div></div><small>${c<=ETOL+1.2?'Almost done!':c<=ETOL+3?'Getting close':l?'Far off':'Blank'}</small></div>`}
+  return`<div class="eeasel" title="The Rival's easel faces away from you. A Hand mirror would let you see it.">${EASEL_BACK}<small>Hidden</small></div>`}
+function eSideHtml(){if(E.rival)return rivalEasel();if(!E.duel)return'';const t=TARGETS[E.tgt];return`<div class="eeasel" title="${esc(E.n)} is painting ${esc(E.tgt)}. If they match it before you match yours, you lose."><div class="frame"><div class="canvas" style="background:${t.hex||labCss(t.lab)}"></div></div><small>${esc(E.tgt)}</small></div>`}
 function ePalHtml(){if(!E.duel)return'';return`<div class="pal epal" title="${esc(E.n)}'s palette this turn">${E.hand.map(k=>`<span class="dab" style="--c:${P[k].hex}" title="${P[k].n}"></span>`).join('')}</div>`}
 function ebowlHtml(){if(!E.bowl)return'';const l=eLab(),c=eClose();
-  return`<div class="ebowl"><div data-bowl="foe" role="button" aria-label="${esc(E.n)}'s bowl">${bowlSvg(l?labCss(l):'#d9dde2')}</div>${E.duel?`<div>${eDoses()} of ${EFILL} doses</div>`:''}${c<=ETOL+1.2&&(!E.duel||eDoses()>=EFILL-2)?`<b style="color:#c1272d">Almost done!</b>`:E.duel&&c<=ETOL+1.2?'Right colour':c<=ETOL+3?'Getting close':l?'Far off':'Empty'}</div>`}
+  return`<div class="ebowl"><div data-bowl="foe" role="button" aria-label="${esc(E.n)}'s bowl">${bowlSvg(l?labCss(l):'#d9dde2')}</div>${E.duel?`<div>${eDoses()} of ${EFILL} doses</div>`:''}${E.rival?'':c<=ETOL+1.2&&(!E.duel||eDoses()>=EFILL-2)?`<b style="color:#c1272d">Almost done!</b>`:E.duel&&c<=ETOL+1.2?'Right colour':c<=ETOL+3?'Getting close':l?'Far off':'Empty'}</div>`}
 const II={atk:'<path d="M4 5h16v10H10l-5 4v-4H4z"/><path d="M12 8v3m0 2.5v.5"/>',
   bottle:'<path d="M10 3h4v3l2 3v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3z"/>',brush:'<path d="M20 4l-9 9"/><path d="M11 13c-3 0-4 2-4 4s-2 3-3 3c4 1 8 0 8-4z"/>',
   up:'<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',focus:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
@@ -1006,6 +1012,7 @@ const ICON={
   piggy:'<ellipse cx="11" cy="13" rx="7" ry="5"/><path d="M18 12h3v3h-3M8 18v2m6-2v2M10 8l1-3 2 3"/>',
   air:'<path d="M5 19C5 9 11 5 20 4c-1 9-5 15-15 15z"/><path d="M5 19l8-8"/>',
   perfect:'<path d="M12 3l2.6 5.5 6 .8-4.4 4.2 1.1 6L12 16.6 6.7 19.5l1.1-6L3.4 9.3l6-.8z"/>',
+  mirror:'<circle cx="12" cy="9" r="6"/><path d="M12 15v6M9 21h6"/><path d="M9 7l2-2"/>',
   rack:'<path d="M3 20h18M5 20V9m14 11V9M3 9h18"/><path d="M8 9V5h2v4m4 0V4h2v5"/>',
   L:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10l2 2M5 19l2-2m10-10l2-2"/>',
   W:'<path d="M12 3c3 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 3 3 3 0-3-1-5 0-7z"/>',
