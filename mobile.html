@@ -139,6 +139,9 @@ main{max-width:1180px;margin:0 auto;padding:14px max(3vw,12px) 32px}
 .pmenu{gap:6px!important;padding:8px!important}.pmenu .bt button{min-height:0;padding:5px 8px}.pmenu .hint{font-size:12px;font-weight:700;color:var(--mute);line-height:1.3}.pmenu .pvbox:empty{display:none}
 .aimtip{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6;background:var(--ink);color:var(--panel);font-weight:800;padding:8px 14px;border-radius:99px;font-size:14px}
 .aiming [data-bowl]{cursor:crosshair;border-radius:50%;animation:aimglow 1s ease-in-out infinite}
+.aiming [data-bowl]{position:relative}.aiming [data-bowl]::after{content:'Pour!';position:absolute;top:-4px;right:-14px;z-index:4;background:#e8b43a;color:#3a1a20;font:800 13px/1 Nunito,sans-serif;padding:5px 9px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.25);transform:rotate(8deg);pointer-events:none;animation:pourbob 1s ease-in-out infinite}
+@keyframes pourbob{0%,100%{transform:rotate(8deg) translateY(0)}50%{transform:rotate(8deg) translateY(-3px)}}
+.ebowl [data-bowl]::after{font-size:11px;padding:4px 7px;right:-10px}
 @keyframes aimglow{0%,100%{box-shadow:0 0 0 3px var(--gilt)}50%{box-shadow:0 0 0 7px rgba(201,154,59,.35)}}
 .ebowl{width:96px;text-align:center;font-size:11px;font-weight:800;color:var(--mute)}
 .ebowl [data-bowl]{display:block;border-radius:50%}.ebowl svg{width:96px;height:auto}
