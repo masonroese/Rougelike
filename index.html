@@ -318,6 +318,12 @@ html.mobile .mehp{font-size:11px;margin-top:-4px}html.mobile .mehp .track{width:
 .me>.chips{max-width:200px}.me>.chips span{padding:2px 7px}
 .splot{display:inline-block;width:26px;height:24px;margin-right:8px;vertical-align:-7px;background:var(--c);border-radius:52% 44% 56% 40% / 48% 58% 42% 54%;border:2px solid rgba(0,0,0,.25);box-shadow:inset -3px -4px 0 rgba(0,0,0,.15),inset 2px 2px 0 rgba(255,255,255,.35)}
 .eeasel svg.eback{width:54px!important;height:70px!important}html.mobile .eeasel svg.eback{width:36px!important;height:46px!important}
+.drop{width:96px;height:96px;min-height:96px;border-radius:20px;margin:6px auto;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#ffe9a8,#e8b43a 60%,#b4801f);border:3px solid #8a6418;box-shadow:0 0 0 0 rgba(232,180,58,.7);animation:dropglow 1.4s ease-in-out infinite}
+.drop span{font:400 44px Chango,serif;color:#fff;text-shadow:0 2px 0 #8a6418}.drop:hover{transform:scale(1.05)}
+@keyframes dropglow{0%,100%{box-shadow:0 0 0 0 rgba(232,180,58,.7),0 6px 14px rgba(0,0,0,.25)}50%{box-shadow:0 0 0 14px rgba(232,180,58,0),0 6px 14px rgba(0,0,0,.25)}}
+.dropped{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;margin:4px 0 12px;animation:pop .4s ease-out}.dropped b{font-size:20px}.dropped p{margin:0;max-width:320px}
+.dicon{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:var(--wine);border:3px solid var(--gilt);color:#ffe2a0}.dicon svg{width:60%;height:60%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dicon.fly{position:fixed;z-index:60;margin:0;pointer-events:none}
 </style>
 </head>
 <body>
@@ -916,8 +922,13 @@ function doSubmit(){
   if(has('piggy'))coins+=8;
   R.coins+=coins;notes.push(`You earn ${coins} coins.`);
   if(has('air'))notes.push(heal(6));
-  show(head+`<p>${notes.join(' ')}</p><button class="primary" data-go>Choose a paint bottle</button>`);
+  const done=()=>show(head+`<p>${notes.join(' ')}</p><button class="primary" data-go>Choose a paint bottle</button>`);
   after=()=>colourReward(odds,'Restock your palette','',p);
+  // Elites and the Rival drop a random Inspiration: click it to open it, then it flies up to its slot.
+  const free=Object.keys(UPG).filter(k=>!has(k));
+  if(elite&&free.length){const k=pick(free);dropNext=done;
+    show(head+`<p>${notes.join(' ')}</p><p><b>${esc(RM.title==='Rival painter'?'The Rival':'The critic')} dropped something.</b></p><button class="drop" data-drop="${k}" aria-label="Open the dropped Inspiration"><span>?</span></button><p class="desc" style="text-align:center">Click it to open.</p>`);return}
+  done();
 }
 const COIN_I='<svg class="coin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="#e8b43a" stroke="#a87a22" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="#a87a22" stroke-width="1.5"/></svg>';const BOTTLE_I='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4v3l2 3v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3z"/></svg>';
 function rollColour(odds){const x=Math.random(),r=x<odds[0]?0:x<odds[0]+odds[1]?1:2;return pick(REWARD.filter(k=>P[k].r===r))}
@@ -1029,11 +1040,20 @@ function mapHtml(){
   }
   return`<div class="map">${h}</div>`;
 }
+let dropNext=null,flyingInsp=null;
+function openDrop(k){show(`<h3>New Inspiration</h3><div class="dropped"><span class="dicon" id="dicon">${svgI(k)}</span><b>${UPG[k][0]}</b><p>${UPG[k][1]}</p></div><button class="primary" data-take="${k}">Take it</button>`)}
+function takeDrop(k){const src=$('dicon');if(has(k))return;R.upg.push(k);renderBar();const slot=$('insp').querySelector(`[data-insp="${k}"]`),f=dropNext;dropNext=null;
+  const fin=()=>{fl&&fl.remove();flyingInsp=null;renderBar();f&&f()};let fl=null;
+  if(!src||!slot||calm()){fin();return}
+  const a=src.getBoundingClientRect(),b=slot.getBoundingClientRect();flyingInsp=k;slot.style.visibility='hidden';
+  fl=src.cloneNode(true);fl.removeAttribute('id');fl.className='dicon fly';Object.assign(fl.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px'});document.body.append(fl);src.style.visibility='hidden';
+  const an=fl.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${b.left+b.width/2-(a.left+a.width/2)}px,${b.top+b.height/2-(a.top+a.height/2)}px) scale(${b.width/a.width})`}],{duration:750,easing:'cubic-bezier(.5,0,.3,1)',fill:'forwards'});
+  let ok=false;const end=()=>{if(ok)return;ok=true;fin()};an.onfinish=end;setTimeout(end,900)}
 function renderBar(){
   $('hpbox').innerHTML=`<span>Mental health ${R.hp} / ${MAXHP}</span><span class="track"><i style="width:${R.hp/MAXHP*100}%"></i></span>`;
   $('coins').textContent=`${R.coins} coins`;
   $('roomno').textContent=RM&&RM.type==='boss'?'Boss':`Room ${Math.min(R.floor+1,FLOORS)} of ${FLOORS}`;
-  $('insp').innerHTML=R.upg.map(k=>`<button data-insp="${k}" class="${ACTIVE[k]?'act':''}" title="${UPG[k][0]}: ${UPG[k][1]}" aria-label="${UPG[k][0]}">${svgI(k)}</button>`).join('');
+  $('insp').innerHTML=R.upg.map(k=>`<button data-insp="${k}" class="${ACTIVE[k]?'act':''}"${k===flyingInsp?' style="visibility:hidden"':''} title="${UPG[k][0]}: ${UPG[k][1]}" aria-label="${UPG[k][0]}">${svgI(k)}</button>`).join('');
 }
 // Legendary paints show a live preview: drag the slider and the bowl and gauges show the mix before you pour.
 function drawMix(){
@@ -1112,7 +1132,7 @@ function intro(first){show(`<h3>Roug<span style="color:#c1272d">e</span>like</h3
 <li>Each run has a branching map you can check from the top bar at any time. Plan your path through Battles, Elites (better rewards), one Rival painter, Shops and ? rooms. After ${FLOORS} rooms, the boss.</li>
 <li>Keys: E ends your turn, Enter submits, Esc cancels a pour.</ul>
 <button class="primary" ${first?'data-act':'data-close'}>${first?'Start a run':'Back'}</button>`)}
-function show(h){$('ovCard').innerHTML=h;$('ovCard').classList.toggle('wide',h.includes('aria-label="Run map"')||h.includes('class="shop"'));$('ov').classList.add('on');const b=$('ovCard').querySelector('button:not([disabled])');b&&b.focus()}
+function show(h){if(R)renderBar();$('ovCard').innerHTML=h;$('ovCard').classList.toggle('wide',h.includes('aria-label="Run map"')||h.includes('class="shop"'));$('ov').classList.add('on');const b=$('ovCard').querySelector('button:not([disabled])');b&&b.focus()}
 function hide(){$('ov').classList.remove('on')}
 
 // ---------- events ----------
@@ -1179,6 +1199,8 @@ $('ovCard').addEventListener('click',e=>{
   if(g('data-dev')){devMenu();return}
   if(g('data-tback')){title();return}
   if(b=g('data-devgo')){devRun(b.dataset.devgo);return}
+  if(b=g('data-drop')){openDrop(b.dataset.drop);return}
+  if(b=g('data-take')){takeDrop(b.dataset.take);return}
   if(g('data-go')||g('data-ev')){const f=after;after=null;f&&f();return}
   if(b=g('data-route')){enterRoute(+b.dataset.route);return}
   if(b=g('data-node')){chooseNode(b.dataset.node);return}
@@ -1218,6 +1240,8 @@ document.addEventListener('keydown',e=>{
   let tt=null,tm=0;document.addEventListener('click',e=>{if(!de.classList.contains('mobile'))return;const el=e.target.closest('.ii,.st,.ebowl,.eeasel,.choice .plus,.gauge,.epal .dab,.dumpic[disabled],.bbtn[disabled]');if(!el)return;
     const t=el.getAttribute('title')||el.getAttribute('aria-label');if(!t)return;tt&&tt.remove();tt=document.createElement('div');tt.className='mtip';tt.textContent=t;document.body.append(tt);clearTimeout(tm);tm=setTimeout(()=>{tt&&tt.remove();tt=null},2600)},true)})();
 title();
+// Coins, health and Inspirations in the top bar update as soon as anything changes them.
+document.addEventListener('click',()=>setTimeout(()=>{if(R)renderBar()},0));
 window.__rl={target,targetLab,get R(){return R},get S(){return S},get C(){return C},get E(){return E},get RM(){return RM},playCard,endTurn,submit,throwAt,get EN(){return EN},meters,TARGETS,P};
 }
 </script>
