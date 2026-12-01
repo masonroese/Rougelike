@@ -328,6 +328,7 @@ html.mobile .mehp{font-size:11px;margin-top:-4px}html.mobile .mehp .track{width:
 .hearts{display:flex;gap:4px;justify-content:center;margin-bottom:4px}.hearts svg{width:22px;height:20px;fill:#d41c3c;stroke:#7d1022;stroke-width:1.5}.hearts .lost svg{fill:none;stroke:#9a8a8a;opacity:.7}
 .perk{display:inline-flex;align-items:center;padding:3px 9px!important;border-radius:99px!important;background:#c1272d!important;color:#fff!important;opacity:1!important;font-size:12px;font-weight:800;cursor:help}.perk.crit{background:#1c1a1f!important;color:#ffd34d!important;letter-spacing:.3px}
 html.mobile .foe>.hearts{grid-area:art;align-self:start;z-index:1;margin:-8px 0 0;gap:2px}html.mobile .foe>.hearts svg{width:18px;height:16px}
+.intents{display:flex;gap:8px;justify-content:center}html.mobile .foe>.intents{grid-area:intent}
 </style>
 </head>
 <body>
@@ -767,7 +768,7 @@ const EASEL_BACK=`<svg class="eback" viewBox="0 0 54 70" aria-hidden="true"><pat
 function rivalEasel(){if(has('mirror')){const l=eLab(),c=eClose();return`<div class="eeasel" title="Thanks to your Hand mirror you can see the Rival's canvas: their mix so far."><div class="frame"><div class="canvas" style="background:${l?labCss(l):'#f4efe6'}"></div></div><small>${c<=ETOL+1.2?'Almost done!':c<=ETOL+3?'Getting close':l?'Far off':'Blank'}</small></div>`}
   return`<div class="eeasel" title="The Rival's easel faces away from you. A Hand mirror would let you see it.">${EASEL_BACK}<small>Hidden</small></div>`}
 function eSideHtml(){if(E.rival)return rivalEasel();if(!E.duel)return'';if(!has('mirror'))return`<div class="eeasel" title="${esc(E.n)}'s easel faces away from you. A Hand mirror would let you see what they are painting.">${EASEL_BACK}<small>Hidden</small></div>`;const t=TARGETS[E.tgt];return`<div class="eeasel" title="${esc(E.n)} is painting ${esc(E.tgt)}. If they match it before you match yours, you lose."><div class="frame"><div class="canvas" style="background:${t.hex||labCss(t.lab)}"></div></div><small>${esc(E.tgt)}</small></div>`}
-function ePalHtml(){if(!E.duel)return'';return`<div class="pal epal" title="${esc(E.n)}'s palette this turn">${E.hand.map(k=>`<span class="dab" style="--c:${P[k].hex}" title="${P[k].n}"></span>`).join('')}</div>`}
+function ePalHtml(){return'';return`<div class="pal epal" title="${esc(E.n)}'s palette this turn">${E.hand.map(k=>`<span class="dab" style="--c:${P[k].hex}" title="${P[k].n}"></span>`).join('')}</div>`}
 function ebowlHtml(){if(!E.bowl)return'';const l=eLab(),c=eClose();
   return`<div class="ebowl"><div data-bowl="foe" role="button" aria-label="${esc(E.n)}'s bowl">${bowlSvg(l?labCss(l):'#d9dde2')}</div>${E.duel?`<div>${eDoses()} of ${EFILL} doses</div>`:''}${E.rival||(E.duel&&!has('mirror'))?'':c<=ETOL+1.2&&(!E.duel||eDoses()>=EFILL-2)?`<b style="color:#c1272d">Almost done!</b>`:E.duel&&c<=ETOL+1.2?'Right colour':c<=ETOL+3?'Getting close':l?'Far off':'Empty'}</div>`}
 const II={atk:'<path d="M4 5h16v10H10l-5 4v-4H4z"/><path d="M12 8v3m0 2.5v.5"/>',
@@ -782,7 +783,7 @@ function actIcon([t,a,b]){const wk=v=>{v=Math.max(0,v);return E.weak?Math.floor(
   if(t==='atk')return ii('atk',`Critique: you lose ${wk(a+E.bonus)} mental health${w}`,wk(a+E.bonus));
   if(t==='multi')return ii('atk',`Critiques ${b} times for ${wk(a+E.bonus)} each${w}`,`${wk(a+E.bonus)}×${b}`);
   if(t==='splash')return ii('bottle',`Splashes ${P[a].n} into your bowl`,undefined,P[a].hex);
-  if(t==='pour')return ii('bottle','Splashes a paint from their palette into a bowl: theirs if it helps them, otherwise yours. They may dump their own bowl instead.');
+  if(t==='pour')return ii('bottle','Splashes a paint colour into either bowl.');
   if(t==='mix')return ii('bottle','Pours 2 doses into their own bowl. If that finishes their mix before you finish yours, you lose.');
   if(t==='buff')return ii('up',`Sharpens up: critiques +${a}`,'+'+a);
   if(t==='buffally')return ii('up',`Cheers on the other critics: their critiques +${a}`,'+'+a);
@@ -796,6 +797,7 @@ function actIcon([t,a,b]){const wk=v=>{v=Math.max(0,v);return E.weak?Math.floor(
   return''}
 function intentHtml(){
   if(E.stun)return`<div class="intent">${ii('stun','Stunned: skips its next move')}</div>`;
+  if(E.duel)return`<div class="intents">${plan().map(a=>`<div class="intent">${actIcon(a)}</div>`).join('')}</div>`;
   return`<div class="intent${E.bull&&!E.rage?' idle':''}">${plan().map(actIcon).join('')}</div>`;
 }
 function hit(n){n=Math.max(0,n);n=E.weak?Math.floor(n/2):n;const ab=Math.min(C.block,n);C.block-=ab;R.hp=Math.max(0,R.hp-(n-ab));return n-ab}
@@ -809,14 +811,14 @@ function endTurn(){
   const nx={},hp0=R.hp,blk0=C.block;let attacked=false;
   const msgs=[],fxq=[];let ownPours=0;
   // The boss pours from its palette: into its own bowl if that helps, otherwise into yours. Way off? It dumps its bowl.
-  const bossPour=()=>{if(!E.hand.length)return msgs.push(`${E.n} has nothing left to pour.`);
+  // No palette: the boss picks the best paint for their bowl, or the worst one for yours. No black until their last heart.
+  const bossPour=()=>{const okK=k=>k!=='black'||E.hearts<=1;E.hand=[...new Set(E.deck)].filter(okK);const badPool=[...new Set([...E.deck,...COMMON])].filter(okK);
     const before=eClose();let own=null,ov=1e9;
     for(const k of new Set(E.hand)){E.bowl.push({p:k,w:1});const v=eClose(),done=eDone();E.bowl.pop();if(done&&ownPours>0)continue;if(v<ov){ov=v;own=k}}
     const helps=own&&(ov<before-0.05||E.bowl.length===0||(eDoses()<EFILL&&ov<=Math.max(before,ETOL)+0.25));
     if(!helps&&E.bowl.length>=2&&before>3.5){E.bowl=[];msgs.push(`${E.n} dumps their bowl and starts over.`);return}
     if(helps){E.hand.splice(E.hand.indexOf(own),1);E.bowl.push({p:own,w:1});ownPours++;fxq.push({k:'splash',col:P[own].hex,src:E.id,to:'foe'});msgs.push(`${E.n} pours ${P[own].n} into their bowl (${eDoses()} of ${EFILL}).`);return}
-    let bad=E.hand[0],bv=-1;const t=target();for(const k of new Set(E.hand)){const m=meters([...S.bowl,{p:k,w:1}]);const v=m?Math.max(...[0,1,2].map(i=>Math.abs(dlt(m,t,i)))):0;if(v>bv){bv=v;bad=k}}
-    E.hand.splice(E.hand.indexOf(bad),1);
+    let bad=badPool[0],bv=-1;const t=target();for(const k of badPool){const m=meters([...S.bowl,{p:k,w:1}]);const v=m?Math.max(...[0,1,2].map(i=>Math.abs(dlt(m,t,i)))):0;if(v>bv){bv=v;bad=k}}
     fxq.push({k:'splash',col:P[bad].hex,src:E.id,to:'me',ward:!!C.ward});if(C.ward){C.ward--;msgs.push(`Your ward deflects ${E.n}'s ${P[bad].n}.`)}else{S.bowl.push({p:bad,w:1,foe:true});msgs.push(`${E.n} splashes ${P[bad].n} into your bowl.`)}};
   const doAct=([t,a,b])=>{let msg='';
     const fx=E.focus?2:1;
@@ -917,12 +919,13 @@ function doSubmit(){
   const ex=list.find(x=>x.r===recipe);if(ex)ex.p=ex.p||p;else list.push({r:recipe,p});saveBook();
   const np=m.filter((v,i)=>Math.abs(dlt(m,t,i))<=0.3+1e-9).length;
   const head=`<h3>${['…acceptable.','Decent.','True to tone.','Masterpiece!'][np]}</h3>`;
-  if(RM.targets.length>S.ti+1){
+  // The boss loses a heart for every mix you finish (two for a perfect one), and gets nastier each time.
+  let lost=0;if(E&&E.duel){lost=Math.min(E.hearts,p?2:1);E.hearts-=lost}
+  if(E&&E.duel?E.hearts>0:RM.targets.length>S.ti+1){
     S.ti++;S.bowl=[];S.tlab=null;if(E.bowl){E.bowl=[];E.ri=0}
-    // The boss loses a heart for every mix you finish, and gets nastier each time.
-    let more='';if(E.duel){E.hearts--;if(E.hearts===2){E.bonus+=5;E.p5=true;more=' Rattled, they sharpen up: <b>+5 critique</b>.'}else if(E.hearts===1){E.crit=true;more=' Furious, they find their edge: <b>CRITique</b>, each critique has a 50% chance to hit twice as hard.'}}
-    const left=RM.targets.length-S.ti;S.last='';
-    show(head+`<p>${E.duel?`${esc(E.n)} loses a heart.${more} ${left} more ${left>1?'mixes':'mix'} to go.`:'One more red to go. Your hand and the Critic carry on.'}</p><button class="primary" data-close>Keep going</button>`);render();return}
+    let more='';if(E.duel){if(E.hearts<=2&&!E.p5){E.bonus+=5;E.p5=true;more+=' Rattled, they sharpen up: <b>+5 critique</b>.'}if(E.hearts<=1&&!E.crit){E.crit=true;more+=' Furious, they find their edge: <b>CRITique</b>, each critique has a 50% chance to hit twice as hard. They will splash black now, too.'}}
+    const left=E.duel?E.hearts:RM.targets.length-S.ti;S.last='';
+    show(head+`<p>${E.duel?`${lost>1?`A perfect mix! ${esc(E.n)} loses 2 hearts.`:`${esc(E.n)} loses a heart.`}${more} ${left} more ${left>1?'mixes':'mix'} to go.`:'One more red to go. Your hand and the Critic carry on.'}</p><button class="primary" data-close>Keep going</button>`);render();return}
   if(RM.type==='boss'){if(!R.dev){book.wins++;saveBook();clearRun()}show(head+`<p>The Grey Critic leaves in disgust. The gallery is yours, with ${R.hp} mental health to spare.</p><button class="primary" data-act>Start a new run</button>`);return}
   const elite=RM.type==='elite'||RM.type==='rival';
   // More gauges in the perfect zone means better paint and more coins. All three guarantees a legendary.
