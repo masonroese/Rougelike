@@ -410,12 +410,20 @@ const P={
   rose:{n:'Rose',hex:'#e8557a',r:1,use:'Block 8',u:()=>block(8)},
   prussian:{n:'Prussian blue',hex:'#1b3a5c',r:1,use:'Block 10 and weaken',u:()=>{E.weak=true;return block(10)+' The enemy is weakened.'}},
   green:{n:'Green',hex:'#2f9e4a',r:1,off:1,use:'Heal 12',u:()=>heal(12)},
-  carmine:{n:'Carmine',hex:'#a8102e',r:2,big:1,use:'Passive: Big Bottle - This paint can be added up to 200%'},
-  gold:{n:'Gold leaf',hex:'#d4a72c',r:2,gold:1,use:'Block 15, heal 6',u:()=>block(15)+' '+heal(6)},
-  scarlet:{n:'Cadmium scarlet',hex:'#e8381f',r:2,use:'Block 10, +2 actions',u:()=>{C.act+=2;return block(10)+' +2 actions.'}},
-  tyrian:{n:'Tyrian purple',hex:'#66023c',r:2,big:1,use:'Passive: Big Bottle - This paint can be added up to 200%'},
-  viridian:{n:'Viridian',hex:'#0f7a5a',r:2,use:'Heal 15, cleanse all enemy paint',u:()=>heal(15)+' '+cleanse(99)}
+  carmine:{n:'Carmine',hex:'#a8102e',r:2},
+  gold:{n:'Gold leaf',hex:'#d4a72c',r:2,gold:1},
+  scarlet:{n:'Cadmium scarlet',hex:'#e8381f',r:2},
+  tyrian:{n:'Tyrian purple',hex:'#66023c',r:2},
+  viridian:{n:'Viridian',hex:'#0f7a5a',r:2}
 };
+// Legendary paints roll their effect at the start of each run, from this pool (repeats allowed).
+const LEGFX=[{use:'Block 12, draw 2',u:()=>block(12)+' '+draw(2)},{use:'Block 15, heal 6',u:()=>block(15)+' '+heal(6)},
+  {use:'Block 10, +2 actions',u:()=>{C.act+=2;return block(10)+' +2 actions.'}},{use:'Stun and Block 8',u:()=>{E.stun++;return'The enemy is stunned. '+block(8)}},
+  {use:'Heal 15, cleanse all enemy paint',u:()=>heal(15)+' '+cleanse(99)},{big:1,use:'Passive: Big Bottle - This paint can be added up to 200%'}];
+const LEGS=Object.keys(P).filter(k=>P[k].r===2);
+const rollLeg=()=>Object.fromEntries(LEGS.map(k=>[k,Math.floor(Math.random()*LEGFX.length)]));
+LEGS.forEach((k,j)=>{const fx=()=>LEGFX[(typeof R!=='undefined'&&R&&R.leg&&R.leg[k]!==undefined)?R.leg[k]:j];
+  Object.defineProperties(P[k],{use:{get:()=>fx().use},u:{get:()=>fx().u},big:{get:()=>fx().big}})});
 const STR={black:4,white:1.5,yellow:0.6,blue:1.2,red:1,prussian:2.5,tyrian:2,carmine:1.5,violet:1.3,green:1.2};
 const COMMON=Object.keys(P).filter(k=>P[k].basic);// the basic colours
 const REWARD=Object.keys(P).filter(k=>!P[k].basic);
@@ -454,7 +462,7 @@ const PRICE=[30,55,90];
 // Each colour is one bottle card with a number of pours in it. More of a colour refills the bottle instead of adding cards.
 // Basics are scarce on purpose: after a few battles you're mixing with the colours you've won.
 const START={red:5,yellow:3,blue:3,white:3,black:3};
-const newR=()=>({lv:{},ups:0,deck:Object.keys(START),ink:{...START},upg:[],floor:0,hp:MAXHP,coins:50,removes:0,history:[],used:new Set()});
+const newR=()=>({lv:{},ups:0,deck:Object.keys(START),ink:{...START},upg:[],floor:0,hp:MAXHP,coins:50,removes:0,history:[],used:new Set(),leg:rollLeg()});
 const PACK=[6,4,3];// bottles in a reward pack, by rarity
 const MAXHP=80,ACTS=3,HAND=3,FLOORS=8;
 // Moves: atk, multi, splash (paint into your bowl), buff (attacks +N), focus (next attack doubled),
