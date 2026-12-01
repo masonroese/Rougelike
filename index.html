@@ -305,6 +305,15 @@ html.land .foe.multi .row2>svg{width:72px!important;height:72px!important}
 .mehp{display:flex;align-items:center;gap:5px;margin-top:-6px;font-weight:800;font-size:12px;color:var(--ink);background:light-dark(rgba(255,250,246,.85),rgba(42,20,26,.85));border-radius:99px;padding:2px 8px;white-space:nowrap}
 .mehp .track{width:56px;height:8px;border-radius:99px;background:light-dark(#e6d3cc,#5a3a42);overflow:hidden}.mehp .track i{display:block;height:100%;background:var(--hp);transition:width .3s}
 html.mobile .mehp{font-size:11px;margin-top:-4px}html.mobile .mehp .track{width:40px}
+.fxbottle{position:fixed;z-index:35;width:24px;height:34px;pointer-events:none}.fxbottle svg{width:100%;height:100%}
+.fxdrop{position:fixed;z-index:35;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;pointer-events:none;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.fxward{position:fixed;z-index:35;transform:translate(-50%,-100%);background:#3d7bd4;color:#fff;font-weight:800;font-size:13px;padding:4px 9px;border-radius:99px;pointer-events:none;animation:pop .35s ease-out}
+.fxbrush{position:fixed;z-index:35;width:60px;height:20px;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}.fxbrush svg{width:100%;height:100%}
+.fxstreak{position:fixed;z-index:34;pointer-events:none;border-radius:2px;background:repeating-linear-gradient(-12deg,transparent 0 7px,var(--c) 7px 14px);mix-blend-mode:multiply;opacity:0}
+.foe svg.rage{zoom:1.3;overflow:visible}.foe svg.rage .steam circle{animation:steam 1.1s ease-out infinite;transform-box:fill-box;transform-origin:center}.foe svg.rage .steam circle:nth-child(even){animation-delay:.55s}
+@keyframes steam{0%{opacity:.95;transform:translateY(0) scale(.6)}100%{opacity:0;transform:translateY(-16px) scale(1.4)}}
+.ii.idle b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fff;color:#5a5a5a;border:2px solid #8a8a8a;font-size:17px}
+.intent.idle{background:light-dark(#ececec,#333)!important}
 </style>
 </head>
 <body>
@@ -458,8 +467,9 @@ const FOES={
     says:['So when are you getting a real job?','Back in my day, paint was paint.','That one looks like soup.','Your cousin is a dentist, you know.']},
   guard:{n:'Gallery guard',col:'#34425a',look:{skin:'#c99272',hair:'#2a1a12',hat:'guard',hatc:'#1f2a3d',extra:'badge'},pat:[['atk',8],['buff',2],['frail'],['splash','white']],
     says:["Step back from the canvas. Oh, it's yours?","I've watched this room for 20 years. That's the worst one.",'No flash photography. Or whatever that is.','Keep it moving.']},
-  cat:{n:'The Bull',col:'#c07a3a',blob:1,pat:[['atk',6],['drowsy',1],['splash','yellow'],['atk',4]],
-    says:['Snort. That colour is pure bull.','Red? You call that red?','Hmph.','*paws the floor disapprovingly*']},
+  // The Bull ignores you until you play a red paint. Then it's enraged and critiques for 25 every turn.
+  cat:{n:'The Bull',col:'#c1272d',blob:1,bull:1,pat:[['idle']],
+    says:['SNORT. YOU SHOWED ME RED.','THAT. COLOUR.','*stamps and charges at the canvas*','RED! RED EVERYWHERE!']},
   moth:{n:'Art student',col:'#2b2b33',look:{skin:'#f3d2b8',hair:'#3a1f4a',hat:'beret',hatc:'#c1272d',extra:'glasses'},pat:[['silence'],['atk',6],['focus'],['atk',5]],
     says:['Very derivative.','Have you even read any colour theory?','I did that in first year.','It lacks a certain... intent.']},
   golem:{n:'Art blogger',col:'#7a4fa0',elite:1,look:{skin:'#d8a47f',hair:'#e6c35a',extra:'phone'},pat:[['atk',11],['smear','white'],['silence'],['splash','green'],['atk',7]],
@@ -503,17 +513,18 @@ function savedRun(){try{const x=JSON.parse(localStorage.getItem(RUNKEY)||'null')
 function resumeRun(){const x=savedRun();if(!x)return title();R=Object.assign(newR(),x,{used:new Set(x.used||[])});RM=null;E=null;chooseRoute()}
 function title(){stash=null;RM=null;E=null;R=newR();render();const sv=savedRun();
   show(`<div class="title"><h1><img src="${LOGO}" alt="Rougelike"></h1><p class="desc">Mix the colour. Survive the critics. Don't run out of paint.</p><div class="tmenu"><button class="primary" data-act>New game</button>${sv?`<button data-resume>Resume game<small>Room ${Math.min(sv.floor+1,FLOORS)} of ${FLOORS} · ${sv.hp} mental health</small></button>`:''}<button data-tset>Settings</button><button data-thelp>How to play</button><button class="dev" data-dev>Dev mode</button></div></div>`)}
-function devMenu(){show(`<h3>Dev mode</h3><p class="desc">Jump straight into a fight with a reasonable kit for that point in a run. Dev runs aren't saved or counted.</p><div class="tmenu"><button data-devgo="battle">Battle<small>Room 2 supplies</small></button><button data-devgo="gang">Gang of critics<small>3 critics, room 4 supplies</small></button><button data-devgo="elite">Elite fight<small>Room 5 supplies</small></button><button data-devgo="rival">Rival painter<small>Room 5 supplies</small></button><button data-devgo="boss">Boss battle<small>End-of-run supplies</small></button><button data-devgo="shop">Shop<small>Room 5 supplies, 300 coins</small></button><button data-tback>Back</button></div>`)}
+function devMenu(){show(`<h3>Dev mode</h3><p class="desc">Jump straight into a fight with a reasonable kit for that point in a run. Dev runs aren't saved or counted.</p><div class="tmenu"><button data-devgo="battle">Battle<small>Room 2 supplies</small></button><button data-devgo="bull">The Bull<small>Room 2 supplies</small></button><button data-devgo="gang">Gang of critics<small>3 critics, room 4 supplies</small></button><button data-devgo="elite">Elite fight<small>Room 5 supplies</small></button><button data-devgo="rival">Rival painter<small>Room 5 supplies</small></button><button data-devgo="boss">Boss battle<small>End-of-run supplies</small></button><button data-devgo="shop">Shop<small>Room 5 supplies, 300 coins</small></button><button data-tback>Back</button></div>`)}
 function devRun(type){
   R=newR();R.dev=true;R.map=genMap();R.pos=null;R.path=[];
-  const f={battle:1,gang:3,elite:4,rival:4,boss:FLOORS,shop:4}[type],n={battle:2,gang:4,elite:5,rival:5,boss:8,shop:5}[type];R.floor=f;
+  const f={battle:1,bull:1,gang:3,elite:4,rival:4,boss:FLOORS,shop:4}[type],n={battle:2,bull:2,gang:4,elite:5,rival:5,boss:8,shop:5}[type];R.floor=f;
   const byR=r=>shuffle(REWARD.filter(k=>P[k].r===r&&!P[k].only));
   const give=[...byR(0).slice(0,Math.ceil(n/2)),...byR(1).slice(0,Math.floor(n/3)),...byR(2).slice(0,Math.floor(n/4))];
   give.forEach(k=>addInk(k,PACK[P[k].r]));
   if(type==='boss'){R.hp=60;R.coins=150;R.upg=shuffle(Object.keys(UPG)).slice(0,2);COMMON.forEach(k=>R.ink[k]=(R.ink[k]||0)+1)}else R.coins=50+f*25;
   if(type==='shop'){R.coins=300;offered=[makeRoom('shop')];enterRoute(0);return}
   if(type==='gang'){RM_FORCE_MULTI=3;const rm=makeRoom('battle');RM_FORCE_MULTI=0;RM=null;startRoom(rm);return}
-  RM=null;startRoom(makeRoom(type));
+  let RM_BULL_=type==='bull';if(RM_BULL_){RM_FORCE_BULL=1;type='battle'}
+  RM=null;startRoom(makeRoom(type));RM_FORCE_BULL=0;
 }
 function newRun(count=true){
   R=newR();
@@ -538,7 +549,7 @@ function pickTarget(lo,hi,fam){
   if(!pool.length)pool=Object.keys(TARGETS);
   const n=pick(pool);R.used.add(n);return n;
 }
-let RM_FORCE_MULTI=0;
+let RM_FORCE_MULTI=0,RM_FORCE_BULL=0;
 const SPL=['blue','black','white','yellow'];
 const ROLEPAT={atk:()=>[['atk',3],['splash',pick(SPL)],['atk',4],['multi',2,2],['splash',pick(SPL)]],sup:()=>[['buffally',1],['shaky',2],['silence'],['buffally',1],['drowsy',1],['frail']]};
 function makeRoom(type){
@@ -551,11 +562,12 @@ function makeRoom(type){
   const g=f+(elite?1:0),fam=Math.random()<Math.min(1,Math.max(0,(g-2)/4))?'red':'wheel',lo=Math.min(0.75,f/8*0.7+(elite?0.15:0));
   pickTol=r1(Math.max(0.6,1.8-f*0.14-(elite?0.2:0)));
   // From room 3, some plain battles are a gang: one critic cheers the others on and heckles you, the rest critique and splash.
-  if(type==='battle'&&(f>=2&&Math.random()<0.3||RM_FORCE_MULTI)){const n=RM_FORCE_MULTI||(f>=5&&Math.random()<0.3?3:2),ks=shuffle(['imp','rat','cat','guard','moth']);
+  if(type==='battle'&&!RM_FORCE_BULL&&(f>=2&&Math.random()<0.3||RM_FORCE_MULTI)){const n=RM_FORCE_MULTI||(f>=5&&Math.random()<0.3?3:2),ks=shuffle(['imp','rat','guard','moth']);
     const foes=[...ks.slice(0,n-1).map(k=>({k,role:'atk'})),{k:ks[n-1],role:'sup'}];
     return{type,multi:n,title:'Gang of critics',foe:foes[0].k,foes,tol:r1(Math.max(0.9,2.1-f*0.14)),targets:foes.map(()=>pickTarget(lo,lo+0.3,fam)),bonus:Math.floor(f/2)}}
-  return{type,title:rival?'Rival painter':elite?'Elite battle':'Battle',foe:rival?'rival':elite?pick(['golem','knight']):pick(['imp','rat','guard','cat','moth']),
-    tol:r1(Math.max(0.6,1.8-f*0.14-(elite?0.2:0))),targets:[pickTarget(lo,lo+0.3,fam)],bonus:Math.floor(f/2)};
+  const foe=rival?'rival':elite?pick(['golem','knight']):(RM_FORCE_BULL?'cat':pick(['imp','rat','guard','cat','moth']));
+  return{type,title:rival?'Rival painter':elite?'Elite battle':'Battle',foe,
+    tol:r1(Math.max(0.6,1.8-f*0.14-(elite?0.2:0))),targets:[pickTarget(lo,lo+0.3,foe==='cat'?'red':fam)],bonus:foe==='cat'?0:Math.floor(f/2)};
 }
 // ---------- map ----------
 const LANES=7;
@@ -668,6 +680,7 @@ function playCard(i,mode,dest='me'){
   if(C.used.has(k)){if(!S.again){S.last=`You've already played ${p.n} this turn.`;render();return}S.again=false;S.usedDropper=true}
   if(mode==='pour'&&p.gold&&!S.bowl.length){S.last='Gold leaf needs paint in the bowl to work on. Pour something else first.';render();return}
   const empty=useTube(k);if(empty)C.hand.splice(i,1);C.act--;C.used.add(k);book.seen[k]=true;saveBook();
+  const bull=REDS_P.includes(k)&&EN.find(f=>f.bull&&!f.rage);if(bull){bull.rage=true;setTimeout(()=>{S.last=`${p.n}! ${bull.n} sees red and is enraged. It will critique you for ${BULL} every turn.`;render()},0)}
   if(mode==='use'){S.last=`${p.n} used: `+p.u()+(empty?` That was the last of the ${p.n}; the bottle is gone.`:'');render();return}
   let w=amt(k),shook=false;if(C.shaky>0){C.shaky--;shook=true;w=Math.round((0.3+Math.random()*1.2)*10)/10}const nm=(w!==1?`${Math.round(w*100)}% of a pour of `:'')+p.n;
   if(dest==='foe')E.bowl.push({p:k,w,lab:p.gold?targetLab():undefined,you:true});else S.bowl.push({p:k,w,lab:p.gold?targetLab():undefined});
@@ -697,7 +710,8 @@ const bannerUp=()=>S&&S.banner;
 
 // ---------- enemy ----------
 const intent=()=>E.pat[E.i];
-const plan=()=>E.duel?[['pour'],E.pat[E.i]]:[E.pat[E.i]];
+const BULL=25,REDS_P=['red','carmine','scarlet','rose'];
+const plan=()=>E.duel?[['pour'],E.pat[E.i]]:E.bull?[E.rage?['atk',BULL]:['idle']]:[E.pat[E.i]];
 const SI={weak:'<path d="M5 12h14"/><path d="M12 5v4m0 6v4"/><path d="M8 8l8 8"/>',down:'<path d="M12 5v14"/><path d="M6 13l6 6 6-6"/>',up:'<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',
   focus:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>',stun:'<path d="M4 12c2-4 6-4 8 0s6 4 8 0"/><path d="M4 18c2-4 6-4 8 0s6 4 8 0"/>'};
 function statusIcons(){const ic=(cls,k,tip,n)=>`<span class="st ${cls}" title="${tip}" aria-label="${tip}" tabindex="0"><svg viewBox="0 0 24 24">${SI[k]}</svg>${n!==undefined?`<small>${n}</small>`:''}</span>`;let h='';
@@ -729,6 +743,7 @@ const II={atk:'<path d="M4 5h16v10H10l-5 4v-4H4z"/><path d="M12 8v3m0 2.5v.5"/>'
   frail:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M12 7l-2 4 3 2-2 4"/>',stun:'<path d="M4 12c2-4 6-4 8 0s6 4 8 0"/>'};
 const ii=(k,tip,n,col)=>`<span class="ii" title="${tip}" aria-label="${tip}" tabindex="0"><svg viewBox="0 0 24 24"${col?` style="fill:${col}"`:''}>${II[k]}</svg>${n!==undefined?`<b>${n}</b>`:''}</span>`;
 function actIcon([t,a,b]){const wk=v=>{v=Math.max(0,v);return E.weak?Math.floor(v/2):v},w=E.weak?' (weakened)':'',bn=Math.max(0,E.bonus);
+  if(t==='idle')return`<span class="ii idle" title="The bull seems uninterested" aria-label="The bull seems uninterested" tabindex="0"><b>?</b></span>`;
   if(t==='atk')return ii('atk',`Critique: you lose ${wk(a+E.bonus)} mental health${w}`,wk(a+E.bonus));
   if(t==='multi')return ii('atk',`Critiques ${b} times for ${wk(a+E.bonus)} each${w}`,`${wk(a+E.bonus)}×${b}`);
   if(t==='splash')return ii('bottle',`Splashes ${P[a].n} into your bowl`,undefined,P[a].hex);
@@ -746,7 +761,7 @@ function actIcon([t,a,b]){const wk=v=>{v=Math.max(0,v);return E.weak?Math.floor(
   return''}
 function intentHtml(){
   if(E.stun)return`<div class="intent">${ii('stun','Stunned: skips its next move')}</div>`;
-  return`<div class="intent">${plan().map(actIcon).join('')}</div>`;
+  return`<div class="intent${E.bull&&!E.rage?' idle':''}">${plan().map(actIcon).join('')}</div>`;
 }
 function hit(n){n=Math.max(0,n);n=E.weak?Math.floor(n/2):n;const ab=Math.min(C.block,n);C.block-=ab;R.hp=Math.max(0,R.hp-(n-ab));return n-ab}
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -756,25 +771,26 @@ function attackFx(dmg,blk,ids){if(calm())return;const fl=EN.length>1&&ids&&ids.l
 function endTurn(){
   if(busy()||!E||S.tossing)return;
   const nx={},hp0=R.hp,blk0=C.block;let attacked=false;
-  const msgs=[];let ownPours=0;
+  const msgs=[],fxq=[];let ownPours=0;
   // The boss pours from its palette: into its own bowl if that helps, otherwise into yours. Way off? It dumps its bowl.
   const bossPour=()=>{if(!E.hand.length)return msgs.push(`${E.n} has nothing left to pour.`);
     const before=eClose();let own=null,ov=1e9;
     for(const k of new Set(E.hand)){E.bowl.push({p:k,w:1});const v=eClose(),done=eDone();E.bowl.pop();if(done&&ownPours>0)continue;if(v<ov){ov=v;own=k}}
     const helps=own&&(ov<before-0.05||E.bowl.length===0||(eDoses()<EFILL&&ov<=Math.max(before,ETOL)+0.25));
     if(!helps&&E.bowl.length>=2&&before>3.5){E.bowl=[];msgs.push(`${E.n} dumps their bowl and starts over.`);return}
-    if(helps){E.hand.splice(E.hand.indexOf(own),1);E.bowl.push({p:own,w:1});ownPours++;msgs.push(`${E.n} pours ${P[own].n} into their bowl (${eDoses()} of ${EFILL}).`);return}
+    if(helps){E.hand.splice(E.hand.indexOf(own),1);E.bowl.push({p:own,w:1});ownPours++;fxq.push({k:'splash',col:P[own].hex,src:E.id,to:'foe'});msgs.push(`${E.n} pours ${P[own].n} into their bowl (${eDoses()} of ${EFILL}).`);return}
     let bad=E.hand[0],bv=-1;const t=target();for(const k of new Set(E.hand)){const m=meters([...S.bowl,{p:k,w:1}]);const v=m?Math.max(...[0,1,2].map(i=>Math.abs(dlt(m,t,i)))):0;if(v>bv){bv=v;bad=k}}
     E.hand.splice(E.hand.indexOf(bad),1);
-    if(C.ward){C.ward--;msgs.push(`Your ward deflects ${E.n}'s ${P[bad].n}.`)}else{S.bowl.push({p:bad,w:1,foe:true});msgs.push(`${E.n} splashes ${P[bad].n} into your bowl.`)}};
+    fxq.push({k:'splash',col:P[bad].hex,src:E.id,to:'me',ward:!!C.ward});if(C.ward){C.ward--;msgs.push(`Your ward deflects ${E.n}'s ${P[bad].n}.`)}else{S.bowl.push({p:bad,w:1,foe:true});msgs.push(`${E.n} splashes ${P[bad].n} into your bowl.`)}};
   const doAct=([t,a,b])=>{let msg='';
     const fx=E.focus?2:1;
     const quip=()=>E.says?`"${pick(E.says)}" `:'';
     if(t==='pour'){bossPour();return}
+    if(t==='idle'){msgs.push(`${E.n} seems uninterested.`);return}
     if(t==='buffally'){const others=EN.filter(o=>o!==E);others.forEach(o=>o.bonus+=a);msgs.push(`${E.n} cheers on ${others.map(o=>o.n).join(' and ')||'nobody'}. Critiques +${a}.`);return}
     if(t==='atk'){attacked=true;msg=`${E.n} critiques you. ${quip()}You lose ${hit((a+E.bonus)*fx)} mental health.`;E.weak=false;E.focus=false}
     else if(t==='multi'){attacked=true;let d=0;for(let i=0;i<b;i++)d+=hit((a+E.bonus)*(i?1:fx));E.focus=false;msg=`${E.n} critiques you ${b} times. ${quip()}You lose ${d} mental health.`;E.weak=false}
-    else if(t==='splash'){if(C.ward){C.ward--;msg=`Your ward deflects the ${P[a].n} splash.`}else{S.bowl.push({p:a,w:1,foe:true});msg=`${E.n} splashes ${P[a].n} into your bowl.`}}
+    else if(t==='splash'){fxq.push({k:'splash',col:P[a].hex,src:E.id,to:'me',ward:!!C.ward});if(C.ward){C.ward--;msg=`Your ward deflects the ${P[a].n} splash.`}else{S.bowl.push({p:a,w:1,foe:true});msg=`${E.n} splashes ${P[a].n} into your bowl.`}}
     else if(t==='buff'){E.bonus+=a;msg=`${E.n} sharpens their tongue. Critiques +${a}.`}
     else if(t==='mix'){const rc=eRecipe();for(let n=0;n<2;n++){E.bowl.push({p:rc[E.ri%rc.length],w:1});E.ri++}
       if(eClose()<=ETOL){const d=hit(MASTER+Math.max(0,E.bonus));attacked=true;msg=`${E.n} finishes their mix and shows it off. Yours looks worse by comparison: you lose ${d} mental health! They start a fresh bowl.`;E.bowl=[];E.ri=0}
@@ -785,7 +801,7 @@ function endTurn(){
     else if(t==='drowsy'){nx.draw=-a;msg=`${E.n} yawns at you. You draw ${a} fewer next turn.`}
     else if(t==='tired'){nx.act=-a;msg=`${E.n} drains you. ${a} fewer action next turn.`}
     else if(t==='frail'){nx.frail=true;msg=`${E.n} makes you brittle. Powers give half Block next turn.`}
-    else if(t==='smear'){S.tlab=blendLab([[targetLab(),0.8],[P[a].lab,0.2]]);msg=`${E.n} smears ${P[a].n} into the target. The colour you need has shifted.`}
+    else if(t==='smear'){fxq.push({k:'smear',col:P[a].hex,src:E.id});S.tlab=blendLab([[targetLab(),0.8],[P[a].lab,0.2]]);msg=`${E.n} smears ${P[a].n} into the target. The colour you need has shifted.`}
     msgs.push(msg)};
   const acted=[];
   for(const f of EN.slice()){E=f;const h0=R.hp,b0=C.block;
@@ -798,6 +814,7 @@ function endTurn(){
   C.disc.push(...C.hand);C.hand=[];C.block=0;C.used=new Set();S.cycling=false;C.act=Math.max(1,ACTS+(nx.act||0));C.turn++;C.silenced=!!nx.silence;C.frail=!!nx.frail;if(nx.shaky)C.shaky=(C.shaky||0)+nx.shaky;draw(Math.max(1,handSize()+(nx.draw||0)));if(E.duel)eDraw();S.last=msg;
   render();
   if(attacked)attackFx(hp0-R.hp,blk0,acted);
+  playFx(fxq);
   if(R.hp<=0)setTimeout(()=>lose(`${E.n} broke your spirit. You put down the brush.`),300);else turnBanner();
 }
 // A big 'Turn N' in the middle of the screen for 2 seconds. It blocks clicks while it shows.
@@ -814,6 +831,24 @@ function submit(){
   tossFx(labCss(bowlLab(S.bowl)),!more,()=>{S.tossing=false;doSubmit()});
 }
 // The painter flings the bowl: it arcs over to the enemy and splashes them in the finished colour.
+// Enemy splash: a bottle flies from the critic to a bowl and bursts. Enemy smear: a brush scrubs across your canvas.
+const BOTTLE_SVG=c=>`<svg viewBox="0 0 24 34" aria-hidden="true"><rect x="9" y="1" width="6" height="5" rx="1" fill="#8a6418"/><path d="M8 6h8v4l3 4v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V14l3-4z" fill="${c}" stroke="#3a1a20" stroke-width="1.4"/><path d="M8 16h3v10H8z" fill="#fff" opacity=".35"/></svg>`;
+const BRUSH_SVG=c=>`<svg viewBox="0 0 60 20" aria-hidden="true"><rect x="22" y="7" width="36" height="6" rx="3" fill="#8a4b22"/><rect x="16" y="6" width="9" height="8" fill="#c9c9c9"/><path d="M2 10c4-6 10-6 15-4v8c-5 2-11 2-15-4z" fill="${c}" stroke="#3a1a20" stroke-width="1"/></svg>`;
+function srcEl(id){return(id!==undefined&&$('foe').querySelector(`[data-fi="${id}"] .row2>svg`))||$('foe').querySelector('.row2>svg')||$('foe')}
+function playFx(q){if(calm()||!q.length)return;let t=150;q.forEach(e=>{const at=t;setTimeout(()=>e.k==='splash'?flyBottle(e):brushFx(e),at);t+=e.k==='splash'?700:1000})}
+function flyBottle(e){const a=srcEl(e.src).getBoundingClientRect(),dstEl=e.to==='foe'?$('foe').querySelector('[data-bowl="foe"]'):$('bowl');if(!dstEl||!a.width)return;const b=dstEl.getBoundingClientRect();
+  const el=document.createElement('div');el.className='fxbottle';el.innerHTML=BOTTLE_SVG(e.col);el.style.left=(a.left+a.width/2-12)+'px';el.style.top=(a.top+a.height*0.35)+'px';document.body.append(el);
+  const dx=b.left+b.width/2-(a.left+a.width/2),dy=b.top+b.height*0.3-(a.top+a.height*0.35);
+  const burst=()=>{if(el.dataset.done)return;el.dataset.done=1;el.remove();if(e.ward){const w=document.createElement('div');w.className='fxward';w.textContent='Warded!';w.style.left=(b.left+b.width/2)+'px';w.style.top=(b.top)+'px';document.body.append(w);setTimeout(()=>w.remove(),900);return}
+    for(let i=0;i<7;i++){const d=document.createElement('span');d.className='fxdrop';d.style.background=e.col;d.style.left=(b.left+b.width/2)+'px';d.style.top=(b.top+b.height*0.3)+'px';document.body.append(d);
+      const ang=Math.PI*(1.1+Math.random()*0.8),r=24+Math.random()*30;d.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${Math.cos(ang)*r}px,${Math.sin(ang)*r}px) scale(.5)`,opacity:0}],{duration:450,easing:'ease-out',fill:'forwards'});setTimeout(()=>d.remove(),500)}};
+  const an=el.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${dx*0.5}px,${dy-110}px) rotate(-300deg)`,offset:.5},{transform:`translate(${dx}px,${dy}px) rotate(-560deg)`}],{duration:520,easing:'ease-in'});an.onfinish=burst;setTimeout(burst,700)}
+function brushFx(e){const cv=$('target');if(!cv)return;const r=cv.getBoundingClientRect(),src=srcEl(e.src).getBoundingClientRect();
+  const st=document.createElement('div');st.className='fxstreak';st.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--c:${e.col}`;document.body.append(st);
+  const br=document.createElement('div');br.className='fxbrush';br.innerHTML=BRUSH_SVG(e.col);br.style.left=(r.left+r.width/2-30)+'px';br.style.top=(r.top+r.height/2-10)+'px';document.body.append(br);
+  const fx=src.left+src.width/2-(r.left+r.width/2),fy=src.top+src.height/2-(r.top+r.height/2),w=r.width*0.38;
+  br.animate([{transform:`translate(${fx}px,${fy}px) rotate(-30deg)`,opacity:0},{transform:`translate(${w}px,-${r.height*0.25}px) rotate(-20deg)`,opacity:1,offset:.18},{transform:`translate(-${w}px,-${r.height*0.1}px) rotate(-30deg)`,offset:.36},{transform:`translate(${w}px,${r.height*0.05}px) rotate(-20deg)`,offset:.54},{transform:`translate(-${w}px,${r.height*0.2}px) rotate(-30deg)`,offset:.72},{transform:`translate(${fx}px,${fy}px) rotate(-30deg)`,opacity:0}],{duration:950,easing:'ease-in-out',fill:'forwards'});
+  st.animate([{opacity:0},{opacity:.85,offset:.3},{opacity:.85,offset:.75},{opacity:0}],{duration:1100,fill:'forwards'});setTimeout(()=>{br.remove();st.remove()},1150)}
 function tossFx(col,vanish,done,unit){
   const from=$('bowl').getBoundingClientRect(),foe=unit||$('foe'),fsvg=foe.querySelector('.row2>svg')||foe.querySelector('svg'),to=(fsvg||foe).getBoundingClientRect();
   if(calm()||!fsvg||!from.width){done();return}
@@ -930,7 +965,16 @@ function personSvg(col,o){const sk=o.skin,hr=o.hair;
     camera:`<rect x="38" y="66" width="18" height="12" rx="2" fill="#2a2a2a"/><circle cx="47" cy="72" r="4" fill="#6aa0d8"/><path d="M40 66 L44 58 M54 66 L58 58" stroke="#2a2a2a" stroke-width="1.5"/>`,
     phone:`<rect x="70" y="50" width="9" height="15" rx="2" fill="#1a1a1a"/><rect x="71.5" y="52" width="6" height="10" fill="#7fd0ff"/><path d="M70 64 Q66 70 70 74" stroke="${sk}" stroke-width="5" fill="none" stroke-linecap="round"/>`}[o.extra]||'';
   return`<svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(100 0) scale(-1 1)"><ellipse cx="50" cy="92" rx="30" ry="6" fill="rgba(0,0,0,.2)"/><path d="M26 90 Q24 62 50 58 Q76 62 74 90Z" fill="${col}"/><circle cx="50" cy="40" r="18" fill="${sk}"/>${hair}${hat}<path d="M39 34 L47 36 M61 34 L53 36" stroke="#2a1116" stroke-width="2.2" stroke-linecap="round"/><circle cx="44" cy="41" r="2.5" fill="#2a1116"/><circle cx="57" cy="41" r="2.5" fill="#2a1116"/><path d="M45 52 Q51 48 57 52" stroke="#2a1116" stroke-width="2.5" fill="none" stroke-linecap="round"/>${ex}</g></svg>`}
-const foeArt=()=>E.rival?rivalSvg:E.look?personSvg(E.col,E.look):foeSvg(E.col);
+const bullSvg=rage=>`<svg viewBox="0 0 100 100" aria-hidden="true"${rage?' class="rage"':''}><ellipse cx="50" cy="92" rx="34" ry="6" fill="rgba(0,0,0,.2)"/>
+<path d="M30 24 Q18 18 16 6 Q26 14 36 18Z" fill="#efe2c4" stroke="#8a7a5a" stroke-width="1.5"/><path d="M70 24 Q82 18 84 6 Q74 14 64 18Z" fill="#efe2c4" stroke="#8a7a5a" stroke-width="1.5"/>
+<ellipse cx="13" cy="38" rx="8" ry="5" fill="#a11e26" transform="rotate(-20 13 38)"/><ellipse cx="87" cy="38" rx="8" ry="5" fill="#a11e26" transform="rotate(20 87 38)"/>
+<path d="M14 88 Q8 40 30 22 Q50 6 70 22 Q92 40 86 88 Q78 80 70 88 Q62 80 54 88 Q46 80 38 88 Q30 80 22 88 Z" fill="#c1272d"/><path d="M30 22 Q50 6 70 22 Q50 16 34 30Z" fill="#fff" opacity=".25"/>
+<ellipse cx="38" cy="44" rx="9" ry="11" fill="#fff"/><ellipse cx="64" cy="44" rx="9" ry="11" fill="#fff"/>
+${rage?`<g stroke="#d0102a" stroke-width="1.2" fill="none" stroke-linecap="round"><path d="M30 40l4 2 2 4M31 50l4-2M46 41l-4 2M45 50l-3-3M56 40l4 3M57 50l3-2M72 41l-4 2-1 4M71 50l-4-2"/></g><circle cx="40" cy="46" r="5" fill="#7a0d14"/><circle cx="62" cy="46" r="5" fill="#7a0d14"/><circle cx="40" cy="46" r="2.4" fill="#1a0c10"/><circle cx="62" cy="46" r="2.4" fill="#1a0c10"/><path d="M26 28 L47 39 M76 28 L55 39" stroke="#1a0c10" stroke-width="5" stroke-linecap="round"/>`
+ :`<path d="M30 42 Q38 46 46 42" fill="#c1272d"/><path d="M56 42 Q64 46 72 42" fill="#c1272d"/><circle cx="39" cy="48" r="3.5" fill="#1a0c10"/><circle cx="63" cy="48" r="3.5" fill="#1a0c10"/>`}
+<ellipse cx="51" cy="68" rx="15" ry="9" fill="#e8a39a"/><circle cx="45" cy="68" r="2.4" fill="#5a1418"/><circle cx="57" cy="68" r="2.4" fill="#5a1418"/><path d="M47 76 Q51 80 55 76" stroke="#d8c060" stroke-width="2.5" fill="none"/>
+${rage?`<g class="steam" fill="#f4f4f4" stroke="#7d868e" stroke-width="1.5"><circle cx="6" cy="32" r="5"/><circle cx="2" cy="24" r="4"/><circle cx="94" cy="32" r="5"/><circle cx="98" cy="24" r="4"/></g>`:''}</svg>`;
+const foeArt=()=>E.bull?bullSvg(E.rage):E.rival?rivalSvg:E.look?personSvg(E.col,E.look):foeSvg(E.col);
 // The rival is another painter: same build, different colours, facing you.
 const rivalSvg=meSvgSrc.replace(/(<svg[^>]*>)/,'$1<g transform="translate(100 0) scale(-1 1)">').replace('</svg>','</g></svg>').replace(/#7d1022/g,'#2f5d7a').replace(/#c1272d/g,'#3aa0a0');
 const ICON={
