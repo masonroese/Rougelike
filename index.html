@@ -478,11 +478,11 @@ function canMake(n,tol){const ks=R.deck.filter(k=>R.ink[k]>0&&!P[k].gold),t=TARG
   return false}
 let pickTol=1;
 function pickTarget(lo,hi,fam){
-  const memo={},ok=n=>TARGETS[n].fam===fam&&(memo[n]??=canMake(n,pickTol));
+  const memo={},ok=n=>TARGETS[n].fam===fam&&(n in memo?memo[n]:(memo[n]=canMake(n,pickTol)));
   lo=Math.max(0,Math.min(lo,1));hi=Math.max(lo,Math.min(hi,1));
   let pool=[];
   for(let w=0;!pool.length&&w<1.2;w+=0.06)pool=Object.keys(TARGETS).filter(n=>TARGETS[n].q>=lo-w&&TARGETS[n].q<=hi+w&&ok(n)&&!R.used.has(n));
-  if(!pool.length)pool=Object.keys(TARGETS).filter(n=>!R.used.has(n)&&(memo[n]??=canMake(n,pickTol)));
+  if(!pool.length)pool=Object.keys(TARGETS).filter(n=>!R.used.has(n)&&(n in memo?memo[n]:(memo[n]=canMake(n,pickTol))));
   if(!pool.length)pool=Object.keys(TARGETS);
   const n=pick(pool);R.used.add(n);return n;
 }
