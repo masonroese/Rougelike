@@ -723,7 +723,10 @@ const bannerUp=()=>S&&S.banner;
 // ---------- enemy ----------
 const intent=()=>E.pat[E.i];
 const BULL=25,REDS_P=['red','carmine','scarlet','rose'];
-const plan=()=>E.duel?[['pour'],E.pat[E.i]]:E.bull?[E.rage?['atk',BULL]:['idle']]:[E.pat[E.i]];
+// Whoever makes you Brittle always follows up with a critique the next turn (its hardest one, or 5).
+const frailAtk=()=>['atk',Math.max(5,...E.pat.filter(a=>a[0]==='atk').map(a=>a[1]))];
+const step=()=>E.frailHit&&!['atk','multi'].includes(E.pat[E.i][0])?frailAtk():E.pat[E.i];
+const plan=()=>E.duel?[['pour'],step()]:E.bull?[E.rage?['atk',BULL]:['idle']]:[step()];
 const SI={weak:'<path d="M5 12h14"/><path d="M12 5v4m0 6v4"/><path d="M8 8l8 8"/>',down:'<path d="M12 5v14"/><path d="M6 13l6 6 6-6"/>',up:'<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',
   focus:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>',stun:'<path d="M4 12c2-4 6-4 8 0s6 4 8 0"/><path d="M4 18c2-4 6-4 8 0s6 4 8 0"/>'};
 function statusIcons(){const ic=(cls,k,tip,n)=>`<span class="st ${cls}" title="${tip}" aria-label="${tip}" tabindex="0"><svg viewBox="0 0 24 24">${SI[k]}</svg>${n!==undefined?`<small>${n}</small>`:''}</span>`;let h='';
@@ -813,13 +816,13 @@ function endTurn(){
     else if(t==='silence'){nx.silence=true;msg=`${E.n} hushes you. No powers next turn.`}
     else if(t==='drowsy'){nx.draw=-a;msg=`${E.n} yawns at you. You draw ${a} fewer next turn.`}
     else if(t==='tired'){nx.act=-a;msg=`${E.n} drains you. ${a} fewer action next turn.`}
-    else if(t==='frail'){nx.frail=true;msg=`${E.n} makes you brittle. Powers give half Block next turn.`}
+    else if(t==='frail'){nx.frail=true;E.frailNext=true;msg=`${E.n} makes you brittle. Powers give half Block next turn.`}
     else if(t==='smear'){fxq.push({k:'smear',col:P[a].hex,src:E.id});S.tlab=blendLab([[targetLab(),0.8],[P[a].lab,0.2]]);msg=`${E.n} smears ${P[a].n} into the target. The colour you need has shifted.`}
     msgs.push(msg)};
   const acted=[];
   for(const f of EN.slice()){E=f;const h0=R.hp,b0=C.block;
     if(E.stun){E.stun--;msgs.push(`${E.n} is stunned and does nothing.`)}
-    else{plan().forEach(doAct);E.i=(E.i+1)%E.pat.length}
+    else{const fh=E.frailHit;plan().forEach(doAct);E.i=(E.i+1)%E.pat.length;if(fh)E.frailHit=false;if(E.frailNext){E.frailNext=false;E.frailHit=true}}
     if(R.hp<h0||C.block<b0)acted.push(f.id)}
   E=EN[0];
   const msg=msgs.join(' ');
