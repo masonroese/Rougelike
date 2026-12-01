@@ -265,7 +265,7 @@ html.land .stage{min-height:calc(100svh - 46px);height:calc(100svh - 46px)!impor
   grid-template-areas:"log log log log foe" "pal pal easel gauges foe" "me bowl easel gauges turn";
   background:linear-gradient(var(--wall),var(--wall2) 62%,var(--floor) 62%,var(--floor))!important}
 html.land .log{max-height:2.7em;font-size:12px}
-html.land .pal{align-self:center}html.land .pal .dab{width:40px;height:40px;min-height:40px}
+html.land .pal{align-self:center;justify-self:end;margin-left:40px}html.land .stage{grid-template-columns:auto auto auto auto minmax(170px,1fr)}html.land .mewrap .borrow{margin-right:6px}html.land .pal .dab{width:40px;height:40px;min-height:40px}
 html.land .me>svg{width:66px!important;height:66px!important}html.land #bowl svg{width:96px}
 html.land .easel{align-self:center}html.land .frame{width:68px;height:68px}
 html.land .gauges{align-self:center}html.land .vbar{height:88px!important}
@@ -294,8 +294,9 @@ html.land .aimtip{top:50px}
 .foe.multi .funit{width:112px}.foe.multi .who{font-size:12px;line-height:1.1}.foe.multi .intent{padding:4px 7px;gap:6px}
 .choosing .funit{cursor:pointer;animation:aimglow 1.1s ease-in-out infinite;box-shadow:0 0 0 4px rgba(232,180,58,.7),0 0 22px 6px rgba(232,180,58,.55)}
 @keyframes aimglow{0%,100%{box-shadow:0 0 0 3px rgba(232,180,58,.55),0 0 14px 3px rgba(232,180,58,.35)}50%{box-shadow:0 0 0 5px rgba(232,180,58,.9),0 0 26px 8px rgba(232,180,58,.6)}}
-.mewrap .borrow{position:absolute;left:206px;top:-2px;z-index:2;margin:0}
-html.mobile .mewrap .borrow{position:static;grid-area:pal;justify-self:end;align-self:end}
+.mewrap .borrow{position:absolute;left:-52px;top:auto;bottom:calc(100% + 22px);z-index:2;margin:0}
+html:not(.mobile) .bench{left:calc(3% + 40px)}
+html.mobile .mewrap .borrow{position:static;grid-area:pal;justify-self:start;align-self:center}
 html.mobile .foe.multi{display:flex!important;justify-content:center;grid-template-areas:none}html.mobile .foe.multi .row2>svg{width:70px!important;height:70px!important}
 html.land .foe.multi .row2>svg{width:72px!important;height:72px!important}
 </style>
