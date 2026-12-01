@@ -506,7 +506,7 @@ const FOES={
     says:['We have a basement for pieces like this.','Hmm. No.','I see the influences. All of them, badly.','Our permanent collection is safe from you.']},
   rival:{n:'Rival painter',col:'#3a6f8f',elite:1,rival:1,bowl:1,pat:[['mix'],['atk',7],['mix'],['shaky',2],['mix'],['atk',9],['splash','black']],
     says:['Cute. Mine is better.','Did you mix that with your elbow?','I was painting reds before you were born.']},
-  critic:{n:'The Grey Critic',col:'#5d5f66',bowl:1,look:{skin:'#e2c2aa',hair:'#9ea0a6',hat:'beret',hatc:'#3a3c42',extra:'glasses'},duel:1,pat:[['atk',8],['smear','black'],['pour'],['silence'],['multi',4,2],['pour'],['frail'],['buff',2],['atk',9],['pour'],['smear','white']],
+  critic:{n:'The Grey Critic',col:'#5d5f66',bowl:1,look:{skin:'#e2c2aa',hair:'#9ea0a6',hat:'beret',hatc:'#3a3c42',extra:'glasses'},duel:1,pat:[['atk',8],['smear','black'],['sab'],['silence'],['multi',4,2],['sab'],['frail'],['buff',2],['atk',9],['sab'],['smear','white']],
     says:['Grey. Utterly grey.','I have reviewed better in a parking lot.','Derivative, timid, and somehow loud.','I will be writing about this. Unkindly.','One star, and that is generous.']}
 };
 const ROOMTYPE={battle:['Battle','#7d1022'],elite:['Elite','#c99a3b'],event:['?','#3d8bd4'],shop:['Shop','#2f8f5a'],rival:['Rival','#5b3f8f'],boss:['Boss','#2a1116']};
@@ -712,6 +712,7 @@ function playCard(i,mode,dest='me'){
   const bull=REDS_P.includes(k)&&EN.find(f=>f.bull&&!f.rage);if(bull){bull.rage=true;setTimeout(()=>{S.last=`${p.n}! ${bull.n} sees red and is enraged. It will critique you for ${BULL} every turn.`;render()},0)}
   if(mode==='use'){S.last=`${p.n} used: `+p.u()+(empty?` That was the last of the ${p.n}; the bottle is gone.`:'');render();return}
   let w=amt(k),shook=false;if(C.shaky>0){C.shaky--;shook=true;w=Math.round((0.3+Math.random()*1.2)*10)/10}const nm=(w!==1?`${Math.round(w*100)}% of a pour of `:'')+p.n;
+  if(dest==='foe'&&E.eguard){E.eguard=false;S.last=`${E.n} blocks your ${p.n}. It's wasted.`;wardPop($('foe').querySelector('[data-bowl="foe"]'));render();return}
   if(dest==='foe')E.bowl.push({p:k,w,lab:p.gold?targetLab():undefined,you:true});else S.bowl.push({p:k,w,lab:p.gold?targetLab():undefined});
   let msg=(shook?'Your hand shakes! ':'')+`${nm} poured into ${dest==='foe'?`${E.n}'s bowl`:'the bowl'}.`+(empty?` That was the last of the ${p.n}; the bottle is gone.`:'');
   if(p.off)msg+=C.silenced?' (Silenced: its power fizzles.)':' Power: '+p.u();
@@ -743,7 +744,14 @@ const BULL=25,REDS_P=['red','carmine','scarlet','rose'];
 // Whoever makes you Brittle always follows up with a critique the next turn (its hardest one, or 5).
 const frailAtk=()=>['atk',Math.max(5,...E.pat.filter(a=>a[0]==='atk').map(a=>a[1]))];
 const step=()=>E.frailHit&&!['atk','multi'].includes(E.pat[E.i][0])?frailAtk():E.pat[E.i];
-const plan=()=>E.duel?(E.blindNext?[['blind'],frailAtk()]:[['pour'],step()]):E.bull?[E.rage?['atk',BULL]:['idle']]:[step()];
+// The boss: two actions a turn. Turn one is always a pour into their bowl plus a splash into yours.
+// If their bowl drifts far from their goal (usually because you sabotaged it), a Dump goes first and replaces their second action.
+// After two dumps they also guard their bowl every other turn.
+// "Far off": even two good pours can't get their bowl back to where it was before you meddled.
+const eBest2=()=>{const ks=[...new Set(E.deck)],W=[1,0.5];let v=eClose();for(const k of ks)for(const w of W){E.bowl.push({p:k,w});v=Math.min(v,eClose());for(const k2 of ks)for(const w2 of W){E.bowl.push({p:k2,w:w2});v=Math.min(v,eClose());E.bowl.pop()}E.bowl.pop()}return v};
+const eFar=()=>!!E.bowl.length&&((E.bowl.some(d=>d.you)&&eClose()>(E.lastClose||0)+0.5&&eBest2()>Math.max(ETOL,E.lastClose||0)+0.3)||(E.stall||0)>=2);
+const duelPlan=()=>{let a=E.blindNext?[['blind'],frailAtk()]:E.bt?[['own'],step()]:[['own'],['sab']];if(eFar())a=[['dump'],a[0]];if(E.dumps>=2&&E.bt%2===1)a.push(['guard']);return a};
+const plan=()=>E.duel?duelPlan():E.bull?[E.rage?['atk',BULL]:['idle']]:[step()];
 const SI={weak:'<path d="M5 12h14"/><path d="M12 5v4m0 6v4"/><path d="M8 8l8 8"/>',down:'<path d="M12 5v14"/><path d="M6 13l6 6 6-6"/>',up:'<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',
   focus:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4m0 14v4M1 12h4m14 0h4"/>',stun:'<path d="M4 12c2-4 6-4 8 0s6 4 8 0"/><path d="M4 18c2-4 6-4 8 0s6 4 8 0"/>'};
 const HEART='<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11 1 6.5A5.5 5.5 0 0 1 12 4a5.5 5.5 0 0 1 11 2.5C23 11 19 15 12 21z"/></svg>';
@@ -761,7 +769,7 @@ function statusIcons(){const ic=(cls,k,tip,n)=>`<span class="st ${cls}" title="$
 const eRecipe=()=>{const rec=TARGETS[RM.targets[S.ti]].rec,out=[],left=rec.slice();while(left.some(Boolean))left.forEach((c,j)=>{if(c){out.push(REC[j]);left[j]--}});return out};
 const eLab=()=>E.bowl&&E.bowl.length?blendLab(E.bowl.map(d=>[d.lab||P[d.p].lab,d.w])):null;
 const eTarget=()=>E.duel?TARGETS[E.tgt].m:target();
-const eDoses=()=>E.bowl.reduce((a,d)=>a+(d.you?0:d.w),0);const eDone=()=>eClose()<=ETOL&&eDoses()>=EFILL;function eDraw(){E.hand=[];const pool=E.deck.slice();for(let n=0;n<EHAND&&pool.length;n++)E.hand.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])}
+const eDoses=()=>E.bowl.reduce((a,d)=>a+(d.you?0:d.w),0);const eDone=()=>!!E.bowl.length&&eClose()<=0.3+1e-9;function eDraw(){E.hand=[];const pool=E.deck.slice();for(let n=0;n<EHAND&&pool.length;n++)E.hand.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0])}
 // The boss pours the one paint from its palette that brings its bowl closest to its own target.
 function ePour(){let best=null,bv=1e9;for(const k of new Set(E.hand))for(const w of [1]){E.bowl.push({p:k,w});const v=eClose();E.bowl.pop();if(v<bv){bv=v;best={p:k,w}}}
   if(best){E.bowl.push(best);return best}return null}
@@ -776,11 +784,11 @@ const frontEasel=()=>E.rival||E.duel?`<div class="feasel" title="${esc(E.n)}'s e
 function eSideHtml(){if(E.rival)return rivalEasel();if(!E.duel)return'';if(!has('mirror'))return'';const t=TARGETS[E.tgt];return`<div class="eeasel" title="${esc(E.n)} is painting ${esc(E.tgt)}. If they match it before you match yours, you lose."><div class="frame"><div class="canvas" style="background:${t.hex||labCss(t.lab)}"></div></div><small>${esc(E.tgt)}</small></div>`}
 function ePalHtml(){return'';return`<div class="pal epal" title="${esc(E.n)}'s palette this turn">${E.hand.map(k=>`<span class="dab" style="--c:${P[k].hex}" title="${P[k].n}"></span>`).join('')}</div>`}
 function ebowlHtml(){if(!E.bowl)return'';const l=eLab(),c=eClose();
-  return`<div class="ebowl"><div data-bowl="foe" role="button" aria-label="${esc(E.n)}'s bowl">${bowlSvg(l?labCss(l):'#d9dde2')}</div>${E.duel?`<div>${eDoses()} of ${EFILL} doses</div>`:''}${E.rival||(E.duel&&!has('mirror'))?'':c<=ETOL+1.2&&(!E.duel||eDoses()>=EFILL-2)?`<b style="color:#c1272d">Almost done!</b>`:E.duel&&c<=ETOL+1.2?'Right colour':c<=ETOL+3?'Getting close':l?'Far off':'Empty'}</div>`}
+  return`<div class="ebowl"><div data-bowl="foe" role="button" aria-label="${esc(E.n)}'s bowl">${bowlSvg(l?labCss(l):'#d9dde2')}</div>${E.duel&&E.eguard?'<b style="color:#3d7bd4">Guarded</b>':''}${E.rival||(E.duel&&!has('mirror'))?'':c<=ETOL+1.2&&(!E.duel||eDoses()>=EFILL-2)?`<b style="color:#c1272d">Almost done!</b>`:E.duel&&c<=ETOL+1.2?'Right colour':c<=ETOL+3?'Getting close':l?'Far off':'Empty'}</div>`}
 const II={atk:'<path d="M4 5h16v10H10l-5 4v-4H4z"/><path d="M12 8v3m0 2.5v.5"/>',
   bottle:'<path d="M10 3h4v3l2 3v11a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3z"/>',brush:'<path d="M20 4l-9 9"/><path d="M11 13c-3 0-4 2-4 4s-2 3-3 3c4 1 8 0 8-4z"/>',
   up:'<path d="M12 19V5"/><path d="M6 11l6-6 6 6"/>',focus:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
-  shaky:'<path d="M3 9c3-3 5 3 8 0s5 3 8 0M3 15c3-3 5 3 8 0s5 3 8 0"/>',blind:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>',silence:'<path d="M4 5h16v10H10l-5 4v-4H4z"/><path d="M3 3l18 18"/>',
+  shaky:'<path d="M3 9c3-3 5 3 8 0s5 3 8 0M3 15c3-3 5 3 8 0s5 3 8 0"/>',dump:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',blind:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>',silence:'<path d="M4 5h16v10H10l-5 4v-4H4z"/><path d="M3 3l18 18"/>',
   drowsy:'<path d="M5 6h6l-6 7h6M13 12h5l-5 6h5"/>',tired:'<rect x="3" y="8" width="16" height="9" rx="2"/><path d="M21 11v3M6 11v3"/>',
   frail:'<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M12 7l-2 4 3 2-2 4"/>',stun:'<path d="M4 12c2-4 6-4 8 0s6 4 8 0"/>'};
 const ii=(k,tip,n,col)=>`<span class="ii" title="${tip}" aria-label="${tip}" tabindex="0"><svg viewBox="0 0 24 24"${col?` style="fill:${col}"`:''}>${II[k]}</svg>${n!==undefined?`<b>${n}</b>`:''}</span>`;
@@ -789,7 +797,10 @@ function actIcon([t,a,b]){const wk=v=>{v=Math.max(0,v);return E.weak?Math.floor(
   if(t==='atk')return ii('atk',`Critique: you lose ${wk(a+E.bonus)} mental health${w}`,wk(a+E.bonus));
   if(t==='multi')return ii('atk',`Critiques ${b} times for ${wk(a+E.bonus)} each${w}`,`${wk(a+E.bonus)}×${b}`);
   if(t==='splash')return ii('bottle',`Splashes ${P[a].n} into your bowl`,undefined,P[a].hex);
-  if(t==='pour')return ii('bottle','Splashes a paint colour into either bowl.');
+  if(t==='pour'||t==='own')return ii('bottle','Pours a full or half bottle into their own bowl.');
+  if(t==='sab')return ii('bottle','Splashes a paint colour into your bowl.',undefined,'#c1272d');
+  if(t==='dump')return ii('dump','Dumps their bowl and starts over. Your sabotage worked.');
+  if(t==='guard')return ii('frail','Guard: blocks the next paint you pour into their bowl.');
   if(t==='mix')return ii('bottle','Pours 2 doses into their own bowl. If that finishes their mix before you finish yours, you lose.');
   if(t==='buff')return ii('up',`Sharpens up: critiques +${a}`,'+'+a);
   if(t==='buffally')return ii('up',`Cheers on the other critics: their critiques +${a}`,'+'+a);
@@ -819,6 +830,22 @@ function endTurn(){
   const msgs=[],fxq=[];let ownPours=0;
   // The boss pours from its palette: into its own bowl if that helps, otherwise into yours. Way off? It dumps its bowl.
   // No palette: the boss picks the best paint for their bowl, or the worst one for yours. No black until their last heart.
+  const okK=k=>k!=='black'||E.hearts<=1;
+  // Best full or half pour for their own bowl. They never finish from an empty bowl in a single turn.
+  // A clean bowl: they follow their recipe, one bottle at a time. A sabotaged bowl: they look two pours ahead to fix it.
+  const bossOwn=()=>{const startEmpty=!E.bowl.length,before=eClose(),ks=[...new Set(E.deck)],W=[1,0.5];let best=null,bv=1e9;
+    const ok=c=>!(eDone()&&(startEmpty||ownPours>0));
+    if(!E.bowl.some(d=>d.you)){const rec=TARGETS[E.tgt].rec,left={};rec.forEach((c,j)=>{if(c)left[REC[j]]=c});E.bowl.forEach(d=>{if(left[d.p]!==undefined)left[d.p]-=d.w});
+      for(const k of Object.keys(left).filter(k=>left[k]>0.01)){const w=left[k]>=1?1:0.5;E.bowl.push({p:k,w});const v=eClose(),good=ok();E.bowl.pop();if(good&&v<bv){bv=v;best={p:k,w}}}}
+    if(!best)for(const k of ks)for(const w of W){E.bowl.push({p:k,w});let v=eClose();const good=ok();
+      if(good)for(const k2 of ks)for(const w2 of W){E.bowl.push({p:k2,w:w2});v=Math.min(v,eClose()+0.05);E.bowl.pop()}
+      E.bowl.pop();if(good&&v<bv){bv=v;best={p:k,w}}}
+    if(!best)return;E.bowl.push(best);ownPours++;const now=eClose();E.stall=now<before-0.05?0:(E.stall||0)+1;E.lastClose=now;fxq.push({k:'splash',col:P[best.p].hex,src:E.id,to:'foe',slow:true});
+    msgs.push(`${E.n} pours ${best.w<1?'half a bottle':'a bottle'} of ${P[best.p].n} into their bowl.`)};
+  // Worst full or half pour for your bowl.
+  const bossSab=()=>{const pool=[...new Set([...E.deck,...COMMON])].filter(okK),t=target();let bad=pool[0],bw=1,bv=-1;
+    for(const k of pool)for(const w of [1,0.5]){const m=meters([...S.bowl,{p:k,w}]);const v=m?Math.max(...[0,1,2].map(i=>Math.abs(dlt(m,t,i)))):0;if(v>bv+0.01){bv=v;bad=k;bw=w}}
+    fxq.push({k:'splash',col:P[bad].hex,src:E.id,to:'me',ward:!!C.ward});if(C.ward){C.ward--;msgs.push(`Your ward deflects ${E.n}'s ${P[bad].n}.`)}else{S.bowl.push({p:bad,w:bw,foe:true});msgs.push(`${E.n} splashes ${bw<1?'half a bottle of ':''}${P[bad].n} into your bowl.`)}};
   const bossPour=()=>{const okK=k=>k!=='black'||E.hearts<=1;E.hand=[...new Set(E.deck)].filter(okK);const badPool=[...new Set([...E.deck,...COMMON])].filter(okK);
     const before=eClose();let own=null,ov=1e9;
     for(const k of new Set(E.hand)){E.bowl.push({p:k,w:1});const v=eClose(),done=eDone();E.bowl.pop();if(done&&ownPours>0)continue;if(v<ov){ov=v;own=k}}
@@ -831,6 +858,10 @@ function endTurn(){
     const fx=E.focus?2:1;
     const quip=()=>E.says?`"${pick(E.says)}" `:'';
     if(t==='pour'){bossPour();return}
+    if(t==='own'){bossOwn();return}
+    if(t==='sab'){bossSab();return}
+    if(t==='dump'){E.bowl=[];E.lastClose=0;E.stall=0;E.dumps=(E.dumps||0)+1;msgs.push(`${E.n} sees what you did, dumps their bowl and starts over.${E.dumps===2?' From now on they guard their bowl every other turn.':''}`);return}
+    if(t==='guard'){E.eguard=true;msgs.push(`${E.n} guards their bowl. Your next pour into it will be blocked.`);return}
     if(t==='idle'){msgs.push(`${E.n} seems uninterested.`);return}
     if(t==='buffally'){const others=EN.filter(o=>o!==E);others.forEach(o=>o.bonus+=a);msgs.push(`${E.n} cheers on ${others.map(o=>o.n).join(' and ')||'nobody'}. Critiques +${a}.`);return}
     if(t==='atk'){attacked=true;const cr=E.crit&&Math.random()<0.5;msg=`${cr?'CRITique! ':''}${E.n} critiques you. ${quip()}You lose ${hit((a+E.bonus)*fx*(cr?2:1))} mental health.`;E.weak=Math.max(0,(E.weak||0)-1);E.focus=false}
@@ -852,7 +883,7 @@ function endTurn(){
   const acted=[];
   for(const f of EN.slice()){E=f;const h0=R.hp,b0=C.block;
     if(E.stun){E.stun--;msgs.push(`${E.n} is stunned and does nothing.`)}
-    else{const fh=E.frailHit,bl=E.blindNext;plan().forEach(doAct);if(bl)E.blindNext=false;E.i=(E.i+1)%E.pat.length;if(fh)E.frailHit=false;if(E.frailNext){E.frailNext=false;E.frailHit=true}}
+    else{const fh=E.frailHit,bl=E.blindNext;if(E.duel)E.eguard=false;plan().forEach(doAct);if(bl)E.blindNext=false;if(E.duel)E.bt=(E.bt||0)+1;E.i=(E.i+1)%E.pat.length;if(fh)E.frailHit=false;if(E.frailNext){E.frailNext=false;E.frailHit=true}}
     if(R.hp<h0||C.block<b0)acted.push(f.id)}
   E=EN[0];
   const msg=msgs.join(' ');
@@ -882,14 +913,15 @@ function submit(){
 const BOTTLE_SVG=c=>`<svg viewBox="0 0 24 34" aria-hidden="true"><rect x="9" y="1" width="6" height="5" rx="1" fill="#8a6418"/><path d="M8 6h8v4l3 4v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V14l3-4z" fill="${c}" stroke="#3a1a20" stroke-width="1.4"/><path d="M8 16h3v10H8z" fill="#fff" opacity=".35"/></svg>`;
 const BRUSH_SVG=c=>`<svg viewBox="0 0 60 20" aria-hidden="true"><rect x="22" y="7" width="36" height="6" rx="3" fill="#8a4b22"/><rect x="16" y="6" width="9" height="8" fill="#c9c9c9"/><path d="M2 10c4-6 10-6 15-4v8c-5 2-11 2-15-4z" fill="${c}" stroke="#3a1a20" stroke-width="1"/></svg>`;
 function srcEl(id){return(id!==undefined&&$('foe').querySelector(`[data-fi="${id}"] .row2>svg`))||$('foe').querySelector('.row2>svg')||$('foe')}
-function playFx(q){if(calm()||!q.length)return;let t=150;q.forEach(e=>{const at=t;setTimeout(()=>e.k==='splash'?flyBottle(e):brushFx(e),at);t+=e.k==='splash'?700:2500})}
+function playFx(q){if(calm()||!q.length)return;let t=150;q.forEach(e=>{const at=t;setTimeout(()=>e.k==='splash'?flyBottle(e):brushFx(e),at);t+=e.k==='splash'?(e.slow?1300:700):2500})}
+function wardPop(el){if(!el)return;const b=el.getBoundingClientRect(),w=document.createElement('div');w.className='fxward';w.textContent='Blocked!';w.style.left=(b.left+b.width/2)+'px';w.style.top=b.top+'px';document.body.append(w);setTimeout(()=>w.remove(),900)}
 function flyBottle(e){const a=srcEl(e.src).getBoundingClientRect(),dstEl=e.to==='foe'?$('foe').querySelector('[data-bowl="foe"]'):$('bowl');if(!dstEl||!a.width)return;const b=dstEl.getBoundingClientRect();
   const el=document.createElement('div');el.className='fxbottle';el.innerHTML=BOTTLE_SVG(e.col);el.style.left=(a.left+a.width/2-12)+'px';el.style.top=(a.top+a.height*0.35)+'px';document.body.append(el);
   const dx=b.left+b.width/2-(a.left+a.width/2),dy=b.top+b.height*0.3-(a.top+a.height*0.35);
   const burst=()=>{if(el.dataset.done)return;el.dataset.done=1;el.remove();if(e.ward){const w=document.createElement('div');w.className='fxward';w.textContent='Warded!';w.style.left=(b.left+b.width/2)+'px';w.style.top=(b.top)+'px';document.body.append(w);setTimeout(()=>w.remove(),900);return}
     for(let i=0;i<7;i++){const d=document.createElement('span');d.className='fxdrop';d.style.background=e.col;d.style.left=(b.left+b.width/2)+'px';d.style.top=(b.top+b.height*0.3)+'px';document.body.append(d);
       const ang=Math.PI*(1.1+Math.random()*0.8),r=24+Math.random()*30;d.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${Math.cos(ang)*r}px,${Math.sin(ang)*r}px) scale(.5)`,opacity:0}],{duration:450,easing:'ease-out',fill:'forwards'});setTimeout(()=>d.remove(),500)}};
-  const an=el.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${dx*0.5}px,${dy-110}px) rotate(-300deg)`,offset:.5},{transform:`translate(${dx}px,${dy}px) rotate(-560deg)`}],{duration:520,easing:'ease-in'});an.onfinish=burst;setTimeout(burst,700)}
+  const an=el.animate([{transform:'translate(0,0) rotate(0)'},{transform:`translate(${dx*0.5}px,${dy-110}px) rotate(-300deg)`,offset:.5},{transform:`translate(${dx}px,${dy}px) rotate(-560deg)`}],{duration:e.slow?1100:520,easing:'ease-in'});an.onfinish=burst;setTimeout(burst,e.slow?1300:700)}
 function brushFx(e){const cv=$('target');if(!cv)return;const r=cv.getBoundingClientRect(),src=srcEl(e.src).getBoundingClientRect();
   const st=document.createElement('div');st.className='fxstreak';st.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--c:${e.col}`;document.body.append(st);
   const br=document.createElement('div');br.className='fxbrush';br.innerHTML=BRUSH_SVG(e.col);br.style.left=(r.left+r.width/2-30)+'px';br.style.top=(r.top+r.height/2-10)+'px';document.body.append(br);
@@ -928,7 +960,7 @@ function doSubmit(){
   const np=m.filter((v,i)=>Math.abs(dlt(m,t,i))<=0.3+1e-9).length;
   const head=`<h3>${['…acceptable.','Decent.','True to tone.','Masterpiece!'][np]}</h3>`;
   // The boss loses a heart for every mix you finish (two for a perfect one), and gets nastier each time.
-  let lost=0;if(E&&E.duel){lost=Math.min(E.hearts,p?2:1);E.hearts-=lost;E.blindNext=true}
+  let lost=0;if(E&&E.duel){lost=Math.min(E.hearts,p?2:1);E.hearts-=lost;E.blindNext=true;E.lastClose=0}
   if(E&&E.duel?E.hearts>0:RM.targets.length>S.ti+1){
     S.ti++;S.bowl=[];S.tlab=null;if(E.bowl){E.bowl=[];E.ri=0}
     let more='';if(E.duel){if(E.hearts<=2&&!E.p5){E.bonus+=5;E.p5=true;more+=' Rattled, they sharpen up: <b>+5 critique</b>.'}if(E.hearts<=1&&!E.crit){E.crit=true;more+=' Furious, they find their edge: <b>CRITique</b>, each critique has a 50% chance to hit twice as hard. They will splash black now, too.'}}
@@ -1143,7 +1175,7 @@ function showBook(){
 function intro(first){show(`<h3>Roug<span style="color:#c1272d">e</span>like</h3>
 <p>Each room asks for one colour, and a critic is trying to tear you down. Mix it to win the room. Early rooms ask for colours from all around the wheel. Deeper in, it's all reds, right up to the boss.</p>
 <ul class="how"><li>You own a set of paint bottles, and the paint in them has to last the whole run. Each turn you draw ${handSize()} of them onto the palette above your painter and get ${ACTS} actions. Every pour is gone for good. Hover a blob to see its name and pours left.</li>
-<li>Click a blob to open its menu. The slider sets the pour size, from 10% up to a full pour. Then click a bowl to pour into it. A Rival painter mixes the same colour in their own bowl: if they finish first, you lose, so pour into their bowl to throw them off. The boss, the Grey Critic, races you: they have their own easel and colour, draw a palette of 3 each turn and pour one paint. If they fill their bowl with ${EFILL} doses and match their colour before you match yours, you lose. Pour paint into their bowl to sabotage them. The Critic has 3 hearts: finish 3 mixes to beat them, and each heart they lose makes them stronger. Any size spends one pour of paint. The basics can also use a small power: Red blocks 5, Yellow wards off the next splash, Blue draws 1, White softens critiques by 1, and Black clears the last dose in the bowl. Colours you win have stronger powers. Off-colours like Green pour and fire their power at once. Legendary paints give a live preview: drag their slider and the bowl and gauges show the result before you pour.</li>
+<li>Click a blob to open its menu. The slider sets the pour size, from 10% up to a full pour. Then click a bowl to pour into it. A Rival painter mixes the same colour in their own bowl: if they finish first, you lose, so pour into their bowl to throw them off. The boss, the Grey Critic, races you: they mix a secret colour of their own, a full or half bottle at a time, and splash bad paint into your bowl. If they match it perfectly before you finish, you lose. Pour paint into their bowl to sabotage them: push it far enough off and they have to dump it and start over. The Critic has 3 hearts: finish 3 mixes to beat them, and each heart they lose makes them stronger. Any size spends one pour of paint. The basics can also use a small power: Red blocks 5, Yellow wards off the next splash, Blue draws 1, White softens critiques by 1, and Black clears the last dose in the bowl. Colours you win have stronger powers. Off-colours like Green pour and fire their power at once. Legendary paints give a live preview: drag their slider and the bowl and gauges show the result before you pour.</li>
 <li><b>Each colour can be played once per turn</b>: one pour of any size, or one use. So you can't pour two Blues, or pour Red and also block with it, in the same turn.</li>
 <li>Missing a colour? The little bottle under the easel buys a pour of a basic colour for ${BORROW} coins each, as many as you can afford. Dumping the bowl costs ${DUMP} actions and wastes what's in it.</li>
 <li>The bowl mixes like real paint: Yellow and Blue make green, Red and Blue make purple, Red and Yellow make orange. Each dose shifts the mix in proportion to what's already there. Paints have different strengths, like the real thing: Black is very strong, White fairly strong, and Yellow weak. Start with full pours of the main colours and nudge with small amounts of Black. There are no numbers. Trust your eye and your colour theory.</li>
@@ -1264,7 +1296,7 @@ document.addEventListener('keydown',e=>{
 title();
 // Coins, health and Inspirations in the top bar update as soon as anything changes them.
 document.addEventListener('click',()=>setTimeout(()=>{if(R)renderBar()},0));
-window.__rl={target,targetLab,get R(){return R},get S(){return S},get C(){return C},get E(){return E},get RM(){return RM},playCard,endTurn,submit,throwAt,get EN(){return EN},meters,TARGETS,P};
+window.__rl={eClose:()=>eClose(),target,targetLab,get R(){return R},get S(){return S},get C(){return C},get E(){return E},get RM(){return RM},playCard,endTurn,submit,throwAt,get EN(){return EN},meters,TARGETS,P};
 }
 </script>
 </body>
