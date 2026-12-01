@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rougelike</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chango&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful painter's studio, a little dramatic, a run through a gallery of reds
+   IDEA: an artist's mixing bench: a framed target beside a mixing bowl, meters like a colourist's gauges
+   PICTURE: the bench: target canvas and bowl side by side, three banded meters under them
+   COLOUR and TYPE: wine ground in the header, canvas white bench, gilt accents; Chango titles, Nunito body
+   LAYOUT: header with the route map, bench, meters, supply of doses, actions; stacks below 700px */
+:root{color-scheme:light dark;--bg:light-dark(#f4ece6,#1a0c10);--panel:light-dark(#fffaf6,#2a141a);--ink:light-dark(#2a1116,#f6e9e4);--mute:light-dark(#7a5a60,#b89aa0);--line:light-dark(#e2d0c8,#4a2a32);--gilt:#c99a3b;--wine:#7d1022;--ok:light-dark(#237a4a,#5fcf8f);--okbg:light-dark(#cfe9d8,#1d3b2a);--precise:light-dark(#86cc9e,#2f7a4c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--panel);padding:8px 16px;font-weight:800}
+button:focus-visible{outline:3px solid var(--gilt);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.on{border-color:var(--gilt);background:light-dark(#fbefd6,#3a2a14)}
+[hidden]{display:none!important}
+.primary{background:var(--wine);border-color:var(--wine);color:#fff}
+header{padding:14px max(4vw,16px);background:var(--wine);color:#fbe9e7}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;max-width:1100px;margin:0 auto}
+h1{font:400 clamp(28px,5vw,40px)/1.05 Chango,serif;margin:0}
+h1 span{color:#ffb3b8}
+.top .sp{flex:1}
+.top button{background:transparent;color:#fbe9e7;border-color:rgba(255,255,255,.35)}
+.map{display:flex;align-items:center;gap:6px;max-width:1100px;margin:12px auto 0;overflow-x:auto;padding-bottom:4px}
+.node{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:700;opacity:.7}
+.node.cur{opacity:1}.node.done{opacity:.4}
+.node .sw{display:flex;gap:3px}
+.node .sw i{width:26px;height:26px;border-radius:6px;border:2px solid rgba(255,255,255,.5);display:block}
+.node.cur .sw i{border-color:#ffd77a;box-shadow:0 0 0 2px #ffd77a}
+.fork{display:flex;flex-direction:column;gap:6px;flex:none}
+.fork .node{flex-direction:row;gap:6px}
+.link{flex:none;width:18px;height:2px;background:rgba(255,255,255,.4)}
+main{max-width:1100px;margin:0 auto;padding:20px max(4vw,16px) 40px}
+.level{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:12px}
+.level h2{font:400 clamp(22px,3.5vw,30px)/1.1 Chango,serif;margin:0}
+.tag{font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--gilt);color:#2a1116}
+.bench{background:var(--panel);border:2px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,32px)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:end}
+.slot{text-align:center}
+.lbl{font-weight:800;color:var(--mute);font-size:14px;margin-top:10px}
+.nm{font:400 20px/1.2 Chango,serif;margin-top:2px}
+.desc{font-size:14px;color:var(--mute)}
+.frame{aspect-ratio:1;max-width:220px;margin:0 auto;padding:12px;border-radius:6px;background:linear-gradient(135deg,#e6c06a,#a87a22 45%,#f0d48a 55%,#8a6418);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.canvas{width:100%;height:100%;border-radius:2px;box-shadow:inset 0 0 0 3px rgba(0,0,0,.18),inset 0 8px 20px rgba(255,255,255,.18)}
+.bowl{max-width:260px;margin:0 auto}
+.bowl svg{width:100%;display:block}
+.doses{display:flex;gap:4px;justify-content:center;align-items:center;flex-wrap:wrap;min-height:18px;margin-top:6px}
+.doses i{width:14px;height:14px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.3)}
+.doses i.h{width:9px;height:9px}
+.bowls{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.meters{display:grid;gap:14px;margin-top:22px}
+.mrow{display:grid;grid-template-columns:110px minmax(0,1fr) 70px;gap:4px 12px;align-items:center}
+.mrow .mn{font-weight:800}
+.mrow .mv{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{position:relative;height:26px;border-radius:8px;background:var(--line)}
+.band{position:absolute;top:0;bottom:0;background:var(--okbg);border-radius:6px}
+.band.p{background:var(--precise)}
+.mark{position:absolute;top:-5px;bottom:-5px;width:6px;margin-left:-3px;border-radius:3px;background:var(--ink);transition:left .3s}
+.ends{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);grid-column:2}
+.delta{margin-top:14px;font-size:15px;color:var(--mute);min-height:24px;text-align:center}
+.status{margin-top:6px;text-align:center;font-weight:800;min-height:24px}
+.supply{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.pig{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:14px}
+.pig .blob{width:34px;height:34px;border-radius:50%;border:2px solid rgba(0,0,0,.25);box-shadow:inset -4px -5px 0 rgba(0,0,0,.15),inset 4px 4px 0 rgba(255,255,255,.3)}
+.pig .pc{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.pig .pc small{font-weight:700;color:var(--mute);font-size:13px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.actions .sp{flex:1}
+.upg{margin-top:20px;font-size:14px;color:var(--mute)}
+.upg span{display:inline-block;border:2px solid var(--gilt);border-radius:10px;padding:2px 10px;color:var(--ink);font-weight:700;margin:4px 6px 0 0}
+.overlay{position:fixed;inset:0;background:rgba(20,4,8,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.overlay.on{display:flex}
+.card{background:var(--panel);border-radius:22px;max-width:700px;width:100%;padding:clamp(20px,4vw,36px);max-height:92vh;overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.card h3{font:400 clamp(26px,4vw,36px)/1.05 Chango,serif;margin:0 0 10px}
+.card p{margin:8px 0;max-width:62ch}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:14px}
+.choice{text-align:left;padding:14px;display:flex;flex-direction:column;gap:6px;border-radius:16px}
+.choice:hover:not(:disabled){border-color:var(--gilt)}
+.choice .d{font-weight:400;font-size:14px;color:var(--mute)}
+.choice .sw{width:100%;height:56px;border-radius:10px;border:2px solid var(--line)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.how li{margin:4px 0}
+@media(max-width:700px){.mrow{grid-template-columns:84px minmax(0,1fr) 52px;gap:4px 8px}.frame,.bowl{max-width:170px}.pig{padding-right:10px}}
+@media(prefers-reduced-motion:reduce){.mark{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Roug<span>e</span>like</h1><div class="sp"></div><button id="bookBtn">Recipe book</button><button id="helpBtn">How to play</button></div>
+  <div class="map" id="map"></div>
+</header>
+<main>
+  <div class="level"><h2 id="roomTitle">Room 1</h2><div id="tags" style="display:flex;gap:8px;flex-wrap:wrap"></div></div>
+  <section class="bench">
+    <div class="pair">
+      <div class="slot">
+        <div class="frame"><div class="canvas" id="target"></div></div>
+        <div class="lbl">Target</div><div class="nm" id="tName"></div><div class="desc" id="tDesc"></div>
+      </div>
+      <div class="slot">
+        <div class="bowl" id="bowl"></div>
+        <div class="lbl">Your bowl</div><div class="doses" id="doses"></div>
+        <div class="bowls" id="bowlTabs"></div>
+      </div>
+    </div>
+    <div class="meters" id="meters"></div>
+    <div class="delta" id="delta"></div>
+    <div class="status" id="status"></div>
+  </section>
+  <div class="supply" id="supply"></div>
+  <div class="actions">
+    <button id="dropper">Dropper: half dose</button>
+    <button id="scraper">Scraper: take back last dose</button>
+    <button id="dump">Dump bowl</button>
+    <div class="sp"></div>
+    <button id="giveup">End run</button>
+    <button id="submit" class="primary">Submit mix</button>
+  </div>
+  <div class="upg" id="upg"></div>
+</main>
+<div class="overlay" id="ov"><div class="card" id="ovCard"></div></div>
+<script>
+{
+// ---------- pigments and meters ----------
+const PIG={red:['Red','#d7262b'],yellow:['Yellow','#f2c420'],blue:['Blue','#2348b0'],white:['White','#f7f5f0'],black:['Black','#1c1a1f']};
+const KEYS=Object.keys(PIG);
+const FX={yellow:[0,2,0],blue:[0,-2,-1],white:[2,0,-1],black:[-2,0,-1]};
+const FXTXT={red:'The base. Your first dose makes the bowl red (Lightness 4, Warmth 4, Saturation 5). Each extra dose: Saturation +1.',yellow:'Warmth +2 (leans orange).',blue:'Warmth −2 (leans purple), Saturation −1.',white:'Lightness +2, Saturation −1.',black:'Lightness −2, Saturation −1.'};
+const BASE=[4,4,5];
+const MN=['Lightness','Warmth','Saturation'],ENDS=[['dark','light'],['purple','orange'],['muted','vivid']];
+const TARGETS={Coral:[6,6,5],Crimson:[4,2,6],Burgundy:[2,2,4],Scarlet:[4,6,7],Vermilion:[4,8,6],'Dusty Rose':[6,4,3]};
+const UPG={dropper:['Dropper','Add a half dose once per room.'],bowl2:['Second bowl','Keep one mix while you test another.'],scraper:['Scraper','Take back your last dose once per room.']};
+const START={red:9,yellow:3,blue:2,white:3,black:2};
+
+function meters(b){
+  const red=b.filter(d=>d.p==='red').reduce((s,d)=>s+d.w,0);if(!red)return null;
+  const m=BASE.slice();m[2]+=red-Math.min(1,red);
+  for(const d of b)if(d.p!=='red')FX[d.p].forEach((v,i)=>m[i]+=v*d.w);
+  return m;
+}
+function toCss([L,W,S]){
+  const l=0.25+0.065*L,c=Math.max(0.01,0.02+0.027*S),h=(340+9.5*W)*Math.PI/180;
+  const a=c*Math.cos(h),bb=c*Math.sin(h);
+  const L_=(l+0.3963377774*a+0.2158037573*bb)**3,M_=(l-0.1055613458*a-0.0638541728*bb)**3,S_=(l-0.0894841775*a-1.2914855480*bb)**3;
+  const g=x=>{x=Math.max(0,x);x=x<=0.0031308?12.92*x:1.055*x**(1/2.4)-0.055;return Math.round(Math.min(1,x)*255)};
+  return`rgb(${g(4.0767416621*L_-3.3077115913*M_+0.2309699292*S_)},${g(-1.2684380046*L_+2.6097574011*M_-0.3413193965*S_)},${g(-0.0041960863*L_-0.7034186147*M_+1.7076147010*S_)})`;
+}
+const describe=([L,W,S])=>[L<=3?'Dark':L>=6?'Light':'Medium',W<=3?'cool':W>=6?'warm':'neutral',S<=3?'muted':S>=6?'vivid':'moderately vivid'].join(', ');
+const fmt=v=>(v>0?'+':v<0?'−':'')+Math.abs(v);
+const num=v=>String(v);
+
+// ---------- persistence ----------
+let book={recipes:{},seen:{},runs:0,wins:0};
+try{book=Object.assign(book,JSON.parse(localStorage.getItem('rougelike-book')||'{}'))}catch(e){}
+const saveBook=()=>{try{localStorage.setItem('rougelike-book',JSON.stringify(book))}catch(e){}};
+
+// ---------- run ----------
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let R,S,pending=null,offered=[],refillLeft=0;
+const $=id=>document.getElementById(id);
+const has=k=>R.upg.includes(k);
+
+function newRun(count=true){
+  const t=shuffle(Object.keys(TARGETS));
+  R={supply:{...START},upg:[],step:0,
+    rooms:[
+      {title:'Room 1',targets:[t[0]],tol:2,reward:'refill',kind:'Open studio'},
+      {title:'Room 2',targets:[t[1]],tol:1.5,reward:'refill',kind:'Open studio'},
+      null,
+      {title:'Room 4: Elite',targets:[t[4]],tol:1,cap:4,reward:'upgrade',kind:'Elite: four doses at most'},
+      {title:'Room 5: Boss',targets:[t[5],pick(t.slice(0,5))],tol:1,reward:'win',kind:'Boss: two reds, one supply'}],
+    fork:[{title:'Room 3: Workshop',targets:[t[2]],tol:1.5,reward:'upgrade',kind:'Workshop route',short:'upgrade',rewardTxt:'Reward: choose an upgrade'},
+          {title:'Room 3: Supply shop',targets:[t[3]],tol:1.5,reward:'refill2',kind:'Shop route',short:'shop',rewardTxt:'Reward: take two refills'}]};
+  if(count){book.runs++;saveBook()}
+  startRoom();
+}
+const room=()=>R.rooms[R.step];
+function startRoom(){S={ti:0,bowls:[[],[]],active:0,usedDropper:false,usedScraper:false,half:false,last:''};hide();render()}
+const bowl=()=>S.bowls[S.active];
+const target=()=>TARGETS[room().targets[S.ti]];
+const inBand=(m,t,tol)=>!!m&&m.every((v,i)=>Math.abs(v-t[i])<=tol+1e-9);
+const precise=(m,t)=>!!m&&m.every((v,i)=>Math.abs(v-t[i])<=0.5+1e-9);
+const leftTxt=()=>KEYS.map(k=>`${num(R.supply[k])} ${PIG[k][0]}`).join(', ');
+
+function add(p){
+  const r=room(),w=S.half?0.5:1;
+  if(R.supply[p]<w)return;
+  if(r.cap&&bowl().length>=r.cap){S.last=`This elite room caps the bowl at ${r.cap} doses.`;render();return}
+  const before=meters(bowl()),nm=PIG[p][0]+(w<1?' (half)':'');
+  R.supply[p]-=w;bowl().push({p,w});
+  if(S.half){S.usedDropper=true;S.half=false}
+  book.seen[p]=true;saveBook();
+  const after=meters(bowl());
+  if(!after)S.last=`${nm}: no red yet, so there is nothing to read. Add Red.`;
+  else if(!before)S.last=`${nm}: the bowl turns red.`;
+  else{const ch=[0,1,2].filter(i=>after[i]!==before[i]).map(i=>`${MN[i]} ${fmt(after[i]-before[i])}`);S.last=`${nm}: ${ch.join(', ')||'no change'}`}
+  render();checkStuck();
+}
+function scrape(){
+  if(!has('scraper')||S.usedScraper||!bowl().length)return;
+  const d=bowl().pop();R.supply[d.p]+=d.w;S.usedScraper=true;
+  S.last=`Scraped back ${d.w<1?'half a dose of':'one'} ${PIG[d.p][0]}.`;render();
+}
+function dump(){if(!bowl().length)return;S.bowls[S.active]=[];S.last='Bowl dumped. Those doses are gone.';render();checkStuck()}
+const recipeText=b=>{const c={};for(const d of b){const k=PIG[d.p][0];c[k]=(c[k]||0)+d.w}return Object.entries(c).map(([k,n])=>`${n} ${k}`).join(', ')};
+function submit(){
+  const m=meters(bowl()),t=target(),r=room();
+  if(!inBand(m,t,r.tol)||$('ov').classList.contains('on'))return;
+  const p=precise(m,t),name=r.targets[S.ti],recipe=recipeText(bowl());
+  const list=book.recipes[name]=book.recipes[name]||[];
+  const ex=list.find(x=>x.r===recipe);if(ex)ex.p=ex.p||p;else list.push({r:recipe,p});saveBook();
+  const lost=has('bowl2')&&S.bowls[1-S.active].length?` The other bowl's ${S.bowls[1-S.active].length} doses are washed out.`:'';
+  const head=`<h3>${p?'Precise match!':'Room cleared'}</h3><p><b>${esc(name)}</b> from ${esc(recipe)}.${lost}</p>`;
+  pending=()=>{
+    if(r.targets.length>S.ti+1){S.ti++;S.bowls=[[],[]];S.active=0;S.last='First red done. Now the second, from what you have left.';hide();render();checkStuck();return}
+    reward();
+  };
+  if(p)show(head+`<p>Precise bonus: take one extra dose of your choice.</p><div class="choices">${KEYS.map(k=>`<button class="choice" data-bonus="${k}"><span class="sw" style="background:${PIG[k][1]}"></span>+1 ${PIG[k][0]}</button>`).join('')}</div>`);
+  else show(head+`<p>Good enough to pass. A precise match (every marker in the dark centre band) would have earned a bonus dose.</p><button class="primary" data-go>Continue</button>`);
+}
+function reward(){
+  const r=room();
+  if(r.reward==='win'){book.wins++;saveBook();
+    show(`<h3>The gallery is yours</h3><p>You beat the boss with ${leftTxt()} left over.</p><p>Your recipe book keeps every mix you made.</p><button class="primary" data-act>Start a new run</button>`);return}
+  if(r.reward==='upgrade'){
+    const free=Object.keys(UPG).filter(k=>!has(k));
+    if(free.length){refillLeft=0;offered=free.map(k=>({t:UPG[k][0],d:UPG[k][1],f:()=>R.upg.push(k)}));
+      show(`<h3>Choose an upgrade</h3>${choices()}`);return}
+  }
+  refillPick(r.reward==='refill2'?2:1);
+}
+function refillPick(n){
+  const B=[{t:'+3 Red',s:{red:3}},{t:'+2 White, +1 Black',s:{white:2,black:1}},{t:'+2 Yellow, +1 Blue',s:{yellow:2,blue:1}},{t:'+2 Red, +1 White',s:{red:2,white:1}},{t:'+2 Blue, +1 Black',s:{blue:2,black:1}},{t:'+1 of each',s:{red:1,yellow:1,blue:1,white:1,black:1}}];
+  offered=shuffle(B).slice(0,3).map(b=>({t:b.t,d:'Add to your supply.',f:()=>{for(const k in b.s)R.supply[k]+=b.s[k]}}));
+  refillLeft=n;show(`<h3>Refill your supply</h3><p>${n>1?'The shop lets you take two.':'Take one.'} You have ${leftTxt()}.</p>${choices()}`);
+}
+const choices=()=>`<div class="choices">${offered.map((o,i)=>`<button class="choice" data-rw="${i}"><span>${o.t}</span><span class="d">${o.d}</span></button>`).join('')}</div>`;
+function advance(){
+  R.step++;
+  if(R.step===2&&!R.rooms[2]){
+    show(`<h3>A fork in the gallery</h3><p>Pick your route. You carry ${leftTxt()}.</p><div class="choices">${R.fork.map((f,i)=>{const t=TARGETS[f.targets[0]];return`<button class="choice" data-fork="${i}"><span class="sw" style="background:${toCss(t)}"></span><span>${f.kind}: ${esc(f.targets[0])}</span><span class="d">${describe(t)}. ${f.rewardTxt}.</span></button>`}).join('')}</div>`);return}
+  startRoom();
+}
+function checkStuck(){
+  const t=target(),tol=room().tol;
+  if(S.bowls.some(b=>inBand(meters(b),t,tol)))return;
+  const anyRed=S.bowls.some(b=>b.some(d=>d.p==='red'))||R.supply.red>=0.5;
+  const total=KEYS.reduce((s,k)=>s+R.supply[k],0);
+  if(!anyRed)setTimeout(()=>lose('You have no Red left, so you cannot make a red.'),400);
+  else if(total<0.5)setTimeout(()=>lose('You are out of pigment and nothing in your bowl matches.'),400);
+}
+function lose(why){show(`<h3>The run is over</h3><p>${why}</p><p>You reached ${esc(room().title)}. Your recipe book keeps what you learned.</p><button class="primary" data-act>Start a new run</button>`)}
+
+// ---------- rendering ----------
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const bowlSvg=fill=>`<svg viewBox="0 0 220 150" aria-label="Mixing bowl"><ellipse cx="110" cy="140" rx="80" ry="9" fill="rgba(0,0,0,.2)"/><path d="M14 46 Q20 128 110 134 Q200 128 206 46 Z" fill="#e9ecef"/><path d="M14 46 Q20 128 110 134 Q60 120 44 50Z" fill="#fff" opacity=".55"/><path d="M206 46 Q200 128 110 134 Q170 118 182 50Z" fill="#aab0b8" opacity=".5"/><ellipse cx="110" cy="46" rx="96" ry="24" fill="#c7ccd3"/><ellipse cx="110" cy="48" rx="86" ry="19" fill="${fill}"/><ellipse cx="84" cy="43" rx="26" ry="5" fill="#fff" opacity=".22"/></svg>`;
+function renderMap(){
+  const sw=r=>`<div class="sw">${r.targets.map(t=>`<i style="background:${toCss(TARGETS[t])}" title="${esc(t)}"></i>`).join('')}</div>`;
+  const lab=['Room 1','Room 2','Room 3','Elite','Boss'];
+  let h='';
+  for(let i=0;i<5;i++){
+    if(i)h+='<div class="link"></div>';
+    const st=i<R.step?'done':i===R.step?'cur':'';
+    if(i===2&&!R.rooms[2])h+=`<div class="fork">${R.fork.map(f=>`<div class="node">${sw(f)}<span>${esc(f.targets[0])}, ${f.short}</span></div>`).join('')}</div>`;
+    else h+=`<div class="node ${st}">${sw(R.rooms[i])}<span>${lab[i]}</span></div>`;
+  }
+  $('map').innerHTML=h;
+}
+function render(){
+  renderMap();
+  const r=room(),t=target(),m=meters(bowl()),name=r.targets[S.ti];
+  $('roomTitle').textContent=r.title;
+  $('tags').innerHTML=`<span class="tag">${esc(r.kind)}</span>${r.targets.length>1?`<span class="tag">Mix ${S.ti+1} of 2</span>`:''}<span class="tag">Band ±${r.tol}</span>`;
+  $('target').style.background=toCss(t);$('tName').textContent=name;$('tDesc').textContent=describe(t);
+  $('bowl').innerHTML=bowlSvg(m?toCss(m):bowl().length?'#8a8f96':'#d9dde2');
+  $('doses').innerHTML=bowl().map(d=>`<i class="${d.w<1?'h':''}" style="background:${PIG[d.p][1]}" title="${PIG[d.p][0]}"></i>`).join('')+(r.cap?`<span class="desc" style="margin-left:6px">${bowl().length} of ${r.cap} doses</span>`:'');
+  $('bowlTabs').innerHTML=has('bowl2')?[0,1].map(i=>`<button data-bowl="${i}" class="${S.active===i?'on':''}">Bowl ${i+1}${S.bowls[i].length?` (${S.bowls[i].length})`:''}</button>`).join(''):'';
+  const pos=v=>Math.max(0,Math.min(10,v))*10;
+  $('meters').innerHTML=[0,1,2].map(i=>`<div class="mrow"><span class="mn">${MN[i]}</span><div class="track"><div class="band" style="left:${pos(t[i]-r.tol)}%;width:${pos(t[i]+r.tol)-pos(t[i]-r.tol)}%"></div><div class="band p" style="left:${pos(t[i]-.5)}%;width:${pos(t[i]+.5)-pos(t[i]-.5)}%"></div>${m?`<div class="mark" style="left:${pos(m[i])}%"></div>`:''}</div><span class="mv">${m?num(m[i]):'—'} / ${t[i]}</span><div class="ends"><span>${ENDS[i][0]}</span><span>${ENDS[i][1]}</span></div></div>`).join('');
+  $('delta').textContent=S.last||'Add a dose of Red to start the mix.';
+  const ok=inBand(m,t,r.tol),pr=precise(m,t);
+  $('status').innerHTML=!m?'':pr?'<span style="color:var(--ok)">Precise. Submit for a bonus dose.</span>':ok?'<span style="color:var(--ok)">Inside every band. Submit now, or push for precise.</span>':'Not every meter is in its band yet.';
+  const full=r.cap&&bowl().length>=r.cap,w=S.half?0.5:1;
+  $('supply').innerHTML=KEYS.map((k,i)=>`<button class="pig" data-p="${k}" ${R.supply[k]<w||full?'disabled':''} title="Key ${i+1}"><span class="blob" style="background:${PIG[k][1]}"></span><span class="pc">${PIG[k][0]}${S.half?' ½':''}<small>${num(R.supply[k])} left</small></span></button>`).join('');
+  $('dropper').hidden=!has('dropper');$('dropper').disabled=S.usedDropper;$('dropper').classList.toggle('on',S.half);
+  $('dropper').textContent=S.usedDropper?'Dropper used':S.half?'Dropper ready: next dose is half':'Dropper: half dose';
+  $('scraper').hidden=!has('scraper');$('scraper').disabled=S.usedScraper||!bowl().length;$('scraper').textContent=S.usedScraper?'Scraper used':'Scraper: take back last dose';
+  $('dump').disabled=!bowl().length;$('submit').disabled=!ok;
+  $('upg').innerHTML=R.upg.length?'Upgrades: '+R.upg.map(k=>`<span title="${UPG[k][1]}">${UPG[k][0]}</span>`).join(''):'';
+}
+function showBook(){
+  const fx=KEYS.map(k=>`<tr><td>${PIG[k][0]}</td><td>${book.seen[k]?FXTXT[k]:'<span class="desc">Use it once to learn what it does.</span>'}</td></tr>`).join('');
+  const rec=Object.keys(TARGETS).map(n=>{const l=book.recipes[n]||[];return`<tr><td><span style="display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;background:${toCss(TARGETS[n])}"></span> ${esc(n)}</td><td>${l.length?l.map(x=>esc(x.r)+(x.p?' (precise)':'')).join('<br>'):'<span class="desc">Not made yet</span>'}</td></tr>`}).join('');
+  show(`<h3>Recipe book</h3><p class="desc">Kept between runs in this browser. Runs: ${book.runs}. Wins: ${book.wins}.</p><table><tr><th>Pigment</th><th>What it does</th></tr>${fx}</table><table><tr><th>Red</th><th>Your mixes</th></tr>${rec}</table><p></p><button class="primary" data-close>Close</button>`);
+}
+function intro(first){show(`<h3>Roug<span style="color:#c1272d">e</span>like</h3>
+<p>Each room asks for one red. Mix pigments to match it, then carry what's left into the next room.</p>
+<ul class="how"><li>Add pigment one dose at a time. Once a dose is in the bowl, it stays there.</li>
+<li>Three meters show Lightness, Warmth and Saturation. Get all three markers into the green bands to clear the room. The dark centre of each band is a precise match, which earns a bonus dose.</li>
+<li>Your supply carries over between rooms. The elite room caps you at four doses, and the boss wants two reds from what you have left.</li>
+<li>Dumping the bowl lets you start over, but those doses are lost.</li>
+<li>Keys: 1 to 5 add a pigment, Enter submits.</li></ul>
+<button class="primary" ${first?'data-act':'data-close'}>${first?'Start a run':'Back to mixing'}</button>`)}
+function show(h){$('ovCard').innerHTML=h;$('ov').classList.add('on');const b=$('ovCard').querySelector('button');b&&b.focus()}
+function hide(){$('ov').classList.remove('on')}
+
+// ---------- events ----------
+$('supply').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)add(b.dataset.p)});
+$('bowlTabs').addEventListener('click',e=>{const b=e.target.closest('[data-bowl]');if(b){S.active=+b.dataset.bowl;S.last=`Switched to bowl ${S.active+1}.`;render()}});
+$('dropper').addEventListener('click',()=>{if(!S.usedDropper){S.half=!S.half;render()}});
+$('scraper').addEventListener('click',scrape);
+$('dump').addEventListener('click',dump);
+$('submit').addEventListener('click',submit);
+$('giveup').addEventListener('click',()=>show(`<h3>End this run?</h3><p>Your supply and upgrades will be lost. The recipe book stays.</p><div class="actions"><button data-close>Keep mixing</button><button class="primary" data-act>End and start over</button></div>`));
+$('bookBtn').addEventListener('click',showBook);
+$('helpBtn').addEventListener('click',()=>intro(false));
+$('ovCard').addEventListener('click',e=>{
+  const g=k=>e.target.closest('['+k+']');let b;
+  if(g('data-act')){newRun();return}
+  if(g('data-close')){hide();return}
+  if(b=g('data-bonus')){R.supply[b.dataset.bonus]++;const f=pending;pending=null;f&&f();return}
+  if(g('data-go')){const f=pending;pending=null;f&&f();return}
+  if(b=g('data-rw')){const i=+b.dataset.rw;offered[i].f();
+    if(--refillLeft>0){offered.splice(i,1);show(`<h3>One more refill</h3><p>You have ${leftTxt()}.</p>${choices()}`);return}
+    advance();return}
+  if(b=g('data-fork')){R.rooms[2]=R.fork[+b.dataset.fork];startRoom();return}
+});
+document.addEventListener('keydown',e=>{
+  if($('ov').classList.contains('on')||!S)return;
+  if(e.key>='1'&&e.key<='5')add(KEYS[+e.key-1]);
+  else if(e.key==='Enter'&&!(document.activeElement&&document.activeElement.tagName==='BUTTON'))submit();
+});
+newRun(false);intro(true);
+window.__rl={get R(){return R},get S(){return S},add,submit,meters,TARGETS,dump};
+}
+</script>
+</body>
+</html>
