@@ -1007,7 +1007,8 @@ function doSubmit(){
   if(RM.type==='boss'){if(!R.dev){book.wins++;saveBook();clearRun()}show(head+`<p>The Grey Critic leaves in disgust. The gallery is yours, with ${R.hp} mental health to spare.</p><button class="primary" data-act>Start a new run</button>`);return}
   const elite=RM.type==='elite'||RM.type==='rival';
   // More gauges in the perfect zone means better paint and more coins. All three guarantees a legendary.
-  const odds=(elite?[[.15,.6,.25],[.05,.6,.35],[0,.5,.5],[0,.5,.5]]:[[.7,.25,.05],[.5,.38,.12],[.3,.45,.25],[.2,.5,.3]])[np];
+  // Uncommon and legendary drop rates are 15% lower than they used to be.
+  const odds=(elite?[[0.2775,0.51,0.2125],[0.1925,0.51,0.2975],[0.15,0.425,0.425],[0.15,0.425,0.425]]:[[0.745,0.2125,0.0425],[0.575,0.323,0.102],[0.405,0.3825,0.2125],[0.32,0.425,0.255]])[np];
   E=null;
   let coins=(elite?rint(28,40):rint(12,20))+(RM.multi?10*(RM.multi-1):0),notes=[];
   coins+=[0,6,14,30][np]+(p&&has('perfect')?15:0);
