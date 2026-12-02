@@ -334,6 +334,13 @@ html.mobile .foe>.hearts{grid-area:art;align-self:start;z-index:1;margin:-8px 0 
 .feasel{order:-1;position:relative;z-index:2;margin-right:-62px;align-self:flex-end;margin-bottom:-4px;pointer-events:auto}.feasel svg.eback{width:84px!important;height:108px!important;filter:drop-shadow(0 3px 3px rgba(0,0,0,.25))}
 html.mobile .foe .feasel{grid-area:art;justify-self:start;align-self:end;margin:0 0 -4px -6px}html.mobile .foe .feasel svg.eback{width:44px!important;height:56px!important}
 html.land .feasel{margin-right:-40px}html.land .feasel svg.eback{width:60px!important;height:78px!important}
+.fxline{position:fixed;z-index:35;width:4px;border-radius:3px;pointer-events:none;box-shadow:0 0 8px 2px currentColor;color:#ffd34d;opacity:0}
+.fxglow{position:fixed;z-index:34;pointer-events:none;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 55%,transparent),transparent);transform:scale(1.4);opacity:0}
+.fxwave{position:fixed;z-index:35;width:40px;height:60px;pointer-events:none;transform-origin:20px 30px}.fxwave svg{width:100%;height:100%;fill:none;stroke:#6b4bd8;stroke-width:4;stroke-linecap:round}
+.fxsay{position:fixed;z-index:36;pointer-events:none;font:400 34px Chango,serif;color:#fff;-webkit-text-stroke:2px #3a1a20;paint-order:stroke;letter-spacing:2px;white-space:nowrap;text-shadow:0 3px 0 #3a1a20}
+.fxsay.zzz{color:#9fc6ff;font-size:28px}.fxsay.grey{color:#bdbdbd;font-size:24px}
+.fxorb{position:fixed;z-index:35;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#ffe27a;box-shadow:0 0 10px 3px #ffd34d;pointer-events:none}
+.fxcrack{position:fixed;z-index:35;pointer-events:none}.fxcrack svg{width:100%;height:100%;fill:none;stroke:#2a1116;stroke-width:2.5;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 1px #fff)}
 </style>
 </head>
 <body>
@@ -728,8 +735,8 @@ const tubes=()=>Object.values(R.ink).reduce((a,b)=>a+b,0);
 // Mid-battle: make sure a bottle is in hand (pull it from the draw or discard pile, or add it new).
 function toHand(k){if(C.hand.includes(k))return;for(const pile of[C.draw,C.disc]){const i=pile.indexOf(k);if(i>=0){pile.splice(i,1);break}}C.hand.push(k)}
 // Out of a colour you need? Borrow one basic bottle a turn, for health.
-const BORROW=30;
-function borrow(k){if(busy()||!COMMON.includes(k)||R.coins<BORROW)return;C.borrowed=true;S.bopen=false;R.coins-=BORROW;addInk(k,1);toHand(k);S.last=`You buy a pour of ${P[k].n} for ${BORROW} coins.`;render()}
+const BORROW=20;// paid in mental health
+function borrow(k){if(busy()||!COMMON.includes(k)||R.hp<=BORROW)return;C.borrowed=true;S.bopen=false;R.hp-=BORROW;addInk(k,1);toHand(k);S.last=`You trade ${BORROW} mental health for a pour of ${P[k].n}.`;render()}
 const DUMP=2;
 function dump(){if(!S.bowl.length||C.act<DUMP)return;S.bowl=[];C.act-=DUMP;S.last='Bowl dumped.';render()}
 // Cycle: spend an action to put a bottle from your hand on the discard pile and draw another.
@@ -864,21 +871,21 @@ function endTurn(){
     if(t==='dump'){E.bowl=[];E.lastClose=0;E.stall=0;E.dumps=(E.dumps||0)+1;msgs.push(`${E.n} sees what you did, dumps their bowl and starts over.${E.dumps===2?' From now on they guard their bowl every other turn.':''}`);return}
     if(t==='guard'){E.eguard=true;msgs.push(`${E.n} guards their bowl. Your next pour into it will be blocked.`);return}
     if(t==='idle'){msgs.push(`${E.n} seems uninterested.`);return}
-    if(t==='buffally'){const others=EN.filter(o=>o!==E);others.forEach(o=>o.bonus+=a);msgs.push(`${E.n} cheers on ${others.map(o=>o.n).join(' and ')||'nobody'}. Critiques +${a}.`);return}
+    if(t==='buffally'){const others=EN.filter(o=>o!==E);others.forEach(o=>fxq.push({k:'aura',src:o.id}));others.forEach(o=>o.bonus+=a);msgs.push(`${E.n} cheers on ${others.map(o=>o.n).join(' and ')||'nobody'}. Critiques +${a}.`);return}
     if(t==='atk'){attacked=true;const cr=E.crit&&Math.random()<0.5;msg=`${cr?'CRITique! ':''}${E.n} critiques you. ${quip()}You lose ${hit((a+E.bonus)*fx*(cr?2:1))} mental health.`;E.weak=Math.max(0,(E.weak||0)-1);E.focus=false}
     else if(t==='multi'){attacked=true;let d=0;for(let i=0;i<b;i++){const cr=E.crit&&Math.random()<0.5;d+=hit((a+E.bonus)*(i?1:fx)*(cr?2:1))}E.focus=false;msg=`${E.n} critiques you ${b} times. ${quip()}You lose ${d} mental health.`;E.weak=Math.max(0,(E.weak||0)-1)}
     else if(t==='splash'){fxq.push({k:'splash',col:P[a].hex,src:E.id,to:'me',ward:!!C.ward});if(C.ward){C.ward--;msg=`Your ward deflects the ${P[a].n} splash.`}else{S.bowl.push({p:a,w:1,foe:true});msg=`${E.n} splashes ${P[a].n} into your bowl.`}}
-    else if(t==='buff'){E.bonus+=a;msg=`${E.n} sharpens their tongue. Critiques +${a}.`}
+    else if(t==='buff'){fxq.push({k:'aura',src:E.id});E.bonus+=a;msg=`${E.n} sharpens their tongue. Critiques +${a}.`}
     else if(t==='mix'){const rc=eRecipe();for(let n=0;n<2;n++){E.bowl.push({p:rc[E.ri%rc.length],w:1});E.ri++}
       if(eClose()<=ETOL){E.won=true;msg=`${E.n} finishes their mix first.`}
       else msg=`${E.n} adds 2 doses to its bowl.`}
-    else if(t==='focus'){E.focus=true;msg=`${E.n} focuses. Their next critique hits twice as hard.`}
-    else if(t==='shaky'){nx.shaky=a;msg=`${E.n} jostles your elbow. Your next ${a} pours will land at random sizes.`}
-    else if(t==='blind'){nx.blind=true;msg=`${E.n} sneers at your palette. You're colourblind next turn: no colours, no gauges.`}
-    else if(t==='silence'){nx.silence=true;msg=`${E.n} hushes you. No powers next turn.`}
-    else if(t==='drowsy'){nx.draw=-a;msg=`${E.n} yawns at you. You draw ${a} fewer next turn.`}
-    else if(t==='tired'){nx.act=-a;msg=`${E.n} drains you. ${a} fewer action next turn.`}
-    else if(t==='frail'){nx.frail=true;E.frailNext=true;msg=`${E.n} makes you brittle. Powers give half Block next turn.`}
+    else if(t==='focus'){fxq.push({k:'aura',src:E.id,col:'#ff5a3c'});E.focus=true;msg=`${E.n} focuses. Their next critique hits twice as hard.`}
+    else if(t==='shaky'){fxq.push({k:'waves',src:E.id});nx.shaky=a;msg=`${E.n} jostles your elbow. Your next ${a} pours will land at random sizes.`}
+    else if(t==='blind'){fxq.push({k:'say',src:E.id,txt:'Ugh, colours…',cls:'grey'});nx.blind=true;msg=`${E.n} sneers at your palette. You're colourblind next turn: no colours, no gauges.`}
+    else if(t==='silence'){fxq.push({k:'say',src:E.id,txt:'SHHH!'});nx.silence=true;msg=`${E.n} hushes you. No powers next turn.`}
+    else if(t==='drowsy'){fxq.push({k:'say',src:E.id,txt:'Z z z',cls:'zzz'});nx.draw=-a;msg=`${E.n} yawns at you. You draw ${a} fewer next turn.`}
+    else if(t==='tired'){fxq.push({k:'drain',src:E.id});nx.act=-a;msg=`${E.n} drains you. ${a} fewer action next turn.`}
+    else if(t==='frail'){fxq.push({k:'crack',src:E.id});nx.frail=true;E.frailNext=true;msg=`${E.n} makes you brittle. Powers give half Block next turn.`}
     else if(t==='smear'){fxq.push({k:'smear',col:P[a].hex,src:E.id});S.tlab=blendLab([[targetLab(),0.8],[P[a].lab,0.2]]);msg=`${E.n} smears ${P[a].n} into the target. The colour you need has shifted.`}
     msgs.push(msg)};
   const acted=[];
@@ -893,8 +900,9 @@ function endTurn(){
   C.disc.push(...C.hand);C.hand=[];C.block=0;C.used=new Set();S.cycling=false;C.act=Math.max(1,ACTS+(nx.act||0));C.turn++;C.silenced=!!nx.silence;C.blind=!!nx.blind;C.frail=!!nx.frail;C.drowsy=-(nx.draw||0);C.drained=-(nx.act||0);if(nx.shaky)C.shaky=(C.shaky||0)+nx.shaky;draw(Math.max(1,handSize()+(nx.draw||0)));if(E.duel)eDraw();S.last=msg;
   render();
   if(attacked)attackFx(hp0-R.hp,blk0,acted);
-  playFx(fxq);
-  if(R.hp<=0)setTimeout(()=>lose(`${E.n} broke your spirit. You put down the brush.`),300);else turnBanner();
+  // The enemy's moves play out first; the next turn's banner waits for them.
+  const fxT=playFx(fxq);
+  if(R.hp<=0)setTimeout(()=>lose(`${E.n} broke your spirit. You put down the brush.`),300);else if(fxT){S.banner=true;clearTimeout(banT);banT=setTimeout(turnBanner,fxT)}else turnBanner();
 }
 // A big 'Turn N' in the middle of the screen for 2 seconds. It blocks clicks while it shows.
 let banT=0;function turnBanner(){let b=$('turnban');if(!b){b=document.createElement('div');b.id='turnban';b.setAttribute('aria-live','polite');document.body.append(b)}
@@ -914,7 +922,37 @@ function submit(){
 const BOTTLE_SVG=c=>`<svg viewBox="0 0 24 34" aria-hidden="true"><rect x="9" y="1" width="6" height="5" rx="1" fill="#8a6418"/><path d="M8 6h8v4l3 4v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V14l3-4z" fill="${c}" stroke="#3a1a20" stroke-width="1.4"/><path d="M8 16h3v10H8z" fill="#fff" opacity=".35"/></svg>`;
 const BRUSH_SVG=c=>`<svg viewBox="0 0 60 20" aria-hidden="true"><rect x="22" y="7" width="36" height="6" rx="3" fill="#8a4b22"/><rect x="16" y="6" width="9" height="8" fill="#c9c9c9"/><path d="M2 10c4-6 10-6 15-4v8c-5 2-11 2-15-4z" fill="${c}" stroke="#3a1a20" stroke-width="1"/></svg>`;
 function srcEl(id){return(id!==undefined&&$('foe').querySelector(`[data-fi="${id}"] .row2>svg`))||$('foe').querySelector('.row2>svg')||$('foe')}
-function playFx(q){if(calm()||!q.length)return;let t=150;q.forEach(e=>{const at=t;setTimeout(()=>e.k==='splash'?flyBottle(e):brushFx(e),at);t+=e.k==='splash'?(e.slow?1300:700):2500})}
+const FXRUN={splash:e=>flyBottle(e),smear:e=>brushFx(e),aura:e=>auraFx(e),waves:e=>wavesFx(e),say:e=>sayFx(e),drain:e=>drainFx(e),crack:e=>crackFx(e)};
+const FXLEN={smear:2500,aura:1000,waves:1100,say:1200,drain:1000,crack:1000};
+function playFx(q){if(calm()||!q.length)return 0;let t=150;q.forEach(e=>{const at=t;setTimeout(()=>FXRUN[e.k](e),at);t+=e.k==='splash'?(e.slow?1300:700):FXLEN[e.k]});return t}
+const meEl=()=>$('me').querySelector(':scope > svg')||$('me');
+const fxEl=(cls,css,html='')=>{const d=document.createElement('div');d.className=cls;d.style.cssText=css;d.innerHTML=html;document.body.append(d);return d};
+// Buff: power lines rush up around the critic.
+function auraFx(e){const r=srcEl(e.src).getBoundingClientRect();if(!r.width)return;const col=e.col||'#ffd34d';
+  const glow=fxEl('fxglow',`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--c:${col}`);
+  for(let i=0;i<14;i++){const x=r.left+r.width*(0.05+Math.random()*0.9),h=20+Math.random()*40,l=fxEl('fxline',`left:${x}px;top:${r.bottom-10-Math.random()*r.height*0.5}px;height:${h}px;background:${col}`);
+    l.animate([{transform:'translateY(0) scaleY(.4)',opacity:0},{opacity:1,offset:.25},{transform:`translateY(-${r.height*0.8}px) scaleY(1.2)`,opacity:0}],{duration:520+Math.random()*300,delay:Math.random()*350,easing:'ease-out',fill:'both'})}
+  glow.animate([{opacity:0},{opacity:1,offset:.3},{opacity:0}],{duration:1000,fill:'forwards'});setTimeout(()=>document.querySelectorAll('.fxline,.fxglow').forEach(x=>x.remove()),1100)}
+// Shaky: wobbly waves roll from the critic to you, then you wobble.
+function wavesFx(e){const a=srcEl(e.src).getBoundingClientRect(),m=meEl(),b=m.getBoundingClientRect();if(!a.width||!b.width)return;
+  const dx=b.left+b.width/2-(a.left+a.width/2),dy=b.top+b.height/2-(a.top+a.height/2),ang=Math.atan2(dy,dx)*180/Math.PI;
+  for(let i=0;i<3;i++){const w=fxEl('fxwave',`left:${a.left+a.width/2-20}px;top:${a.top+a.height/2-30}px`,'<svg viewBox="0 0 40 60" aria-hidden="true"><path d="M8 4c14 8 14 18 4 26s-10 18 4 26M22 4c14 8 14 18 4 26s-10 18 4 26"/></svg>');
+    w.animate([{transform:`rotate(${ang}deg) translateX(0) scale(.6)`,opacity:0},{opacity:1,offset:.2},{transform:`rotate(${ang}deg) translateX(${Math.hypot(dx,dy)}px) scale(1.2)`,opacity:.2}],{duration:750,delay:i*130,easing:'ease-in',fill:'both'});setTimeout(()=>w.remove(),1100)}
+  setTimeout(()=>{m.animate([{transform:'translateX(0)'},{transform:'translateX(-6px) rotate(-3deg)'},{transform:'translateX(6px) rotate(3deg)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],{duration:420})},700)}
+// Silence, drowsy, colourblind: a big word flies out of the critic's mouth at you.
+function sayFx(e){const a=srcEl(e.src).getBoundingClientRect(),b=meEl().getBoundingClientRect();if(!a.width||!b.width)return;
+  const el=fxEl('fxsay '+(e.cls||''),`left:${a.left+a.width/2}px;top:${a.top+a.height*0.45}px`,esc(e.txt));
+  const dx=b.left+b.width/2-(a.left+a.width/2),dy=b.top+b.height*0.3-(a.top+a.height*0.45);
+  el.animate([{transform:'translate(-50%,-50%) scale(.3)',opacity:0},{transform:`translate(calc(-50% + ${dx*0.35}px),calc(-50% + ${dy*0.35}px)) scale(1.3)`,opacity:1,offset:.35},{transform:`translate(calc(-50% + ${dx*0.8}px),calc(-50% + ${dy*0.8}px)) scale(1.5)`,opacity:1,offset:.8},{transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(1.1)`,opacity:0}],{duration:1150,easing:'ease-out',fill:'forwards'});setTimeout(()=>el.remove(),1200)}
+// Drain: little energy orbs leave you and fly to the critic.
+function drainFx(e){const a=srcEl(e.src).getBoundingClientRect(),b=meEl().getBoundingClientRect();if(!a.width||!b.width)return;
+  for(let i=0;i<6;i++){const o=fxEl('fxorb',`left:${b.left+b.width*(0.3+Math.random()*0.4)}px;top:${b.top+b.height*(0.3+Math.random()*0.4)}px`);
+    o.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(.4)`,opacity:.3}],{duration:700,delay:i*60,easing:'ease-in',fill:'both'});setTimeout(()=>o.remove(),1000)}}
+// Brittle: cracks spread over you.
+function crackFx(e){const b=meEl().getBoundingClientRect();if(!b.width)return;
+  const c=fxEl('fxcrack',`left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px`,'<svg viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="M50 8 L44 30 L56 42 L40 60 L52 74 L46 94 M44 30 L26 36 L18 52 M56 42 L76 46 L84 62 M40 60 L24 70 M52 74 L70 82"/></svg>');
+  const p=c.querySelector('path');p.animate([{strokeDashoffset:1},{strokeDashoffset:0}],{duration:450,easing:'ease-out',fill:'forwards'});
+  c.animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],{duration:1000,fill:'forwards'});setTimeout(()=>c.remove(),1050)}
 function wardPop(el){if(!el)return;const b=el.getBoundingClientRect(),w=document.createElement('div');w.className='fxward';w.textContent='Blocked!';w.style.left=(b.left+b.width/2)+'px';w.style.top=b.top+'px';document.body.append(w);setTimeout(()=>w.remove(),900)}
 function flyBottle(e){const a=srcEl(e.src).getBoundingClientRect(),dstEl=e.to==='foe'?$('foe').querySelector('[data-bowl="foe"]'):$('bowl');if(!dstEl||!a.width)return;const b=dstEl.getBoundingClientRect();
   const el=document.createElement('div');el.className='fxbottle';el.innerHTML=BOTTLE_SVG(e.col);el.style.left=(a.left+a.width/2-12)+'px';el.style.top=(a.top+a.height*0.35)+'px';document.body.append(el);
@@ -1152,8 +1190,8 @@ function render(){
     return`<button class="dab r${p.r}${lock?' lock':''}${S.menu===k?' sel':''}" style="--c:${p.hex}" data-dab="${i}" title="${esc(p.n)}: ${R.ink[k]} ${R.ink[k]>1?'pours':'pour'} left${lock?' (played this turn)':''}" aria-label="${esc(p.n)}, ${R.ink[k]} pours left${lock?', played this turn':''}"><i>${R.ink[k]}</i></button>`}).join('')||'<span class="empty">Palette empty. End your turn to draw.</span>';
   drawMenu();
   $('stage').classList.toggle('aiming',!!S.aim);$('stage').classList.toggle('blind',!!C.blind);$('aimtip').hidden=!(S.cycling||S.target);if(S.target)$('aimtip').textContent=`Click a critic to use ${P[S.target.k].n} on. Esc cancels.`;if(S.aim)$('aimtip').textContent=`Click a bowl to pour ${P[S.aim].n} (${Math.round(amt(S.aim)*100)}%). Esc cancels.`;else if(S.cycling)$('aimtip').textContent='Click a paint on your palette to cycle it out. Esc cancels.';
-  {const no=R.coins<BORROW,why=no?`Needs ${BORROW} coins`:`Buy a pour of a basic colour for ${BORROW} coins. Buy as many as you can afford`;
-  $('borrow').innerHTML=`<button class="bbtn" data-bopen title="Borrow paint: ${why}" aria-label="Borrow paint" ${no?'disabled':''}><svg viewBox="0 0 18 22" aria-hidden="true"><rect x="6" y="1" width="6" height="4" rx="1" fill="#8a6418"/><path d="M5 5h8v3l2 3v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9l2-3z" fill="#c1272d" stroke="#5a1418" stroke-width="1"/><rect x="5" y="12" width="8" height="5" rx="1" fill="#f6efe6"/></svg></button><div class="bpop" ${S.bopen&&!no?'':'hidden'}>Borrow one pour: ${BORROW} coins<div>${COMMON.map(k=>`<button data-borrow="${k}" style="background:${P[k].hex}" title="Borrow ${P[k].n}" aria-label="Borrow ${P[k].n}" ${no?'disabled':''}></button>`).join('')}</div></div>`}
+  {const no=R.hp<=BORROW,why=no?`Needs more than ${BORROW} mental health`:`Get a pour of a basic colour for ${BORROW} mental health. As many as you can stand`;
+  $('borrow').innerHTML=`<button class="bbtn" data-bopen title="Borrow paint: ${why}" aria-label="Borrow paint" ${no?'disabled':''}><svg viewBox="0 0 18 22" aria-hidden="true"><rect x="6" y="1" width="6" height="4" rx="1" fill="#8a6418"/><path d="M5 5h8v3l2 3v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9l2-3z" fill="#c1272d" stroke="#5a1418" stroke-width="1"/><rect x="5" y="12" width="8" height="5" rx="1" fill="#f6efe6"/></svg></button><div class="bpop" ${S.bopen&&!no?'':'hidden'}>Borrow one pour: ${BORROW} mental health<div>${COMMON.map(k=>`<button data-borrow="${k}" style="background:${P[k].hex}" title="Borrow ${P[k].n}" aria-label="Borrow ${P[k].n}" ${no?'disabled':''}></button>`).join('')}</div></div>`}
   $('dropper').hidden=!has('dropper');$('dropper').disabled=S.usedDropper;$('dropper').classList.toggle('on',S.again);
   $('dropper').textContent=S.usedDropper?'Dropper used':S.again?'Dropper ready: replay a colour':'Dropper: replay a colour';
   $('scraper').hidden=!has('scraper');$('scraper').disabled=S.usedScraper||!S.bowl.length;$('scraper').textContent=S.usedScraper?'Scraper used':'Scraper: take back last dose';
@@ -1178,7 +1216,7 @@ function intro(first){show(`<h3>Roug<span style="color:#c1272d">e</span>like</h3
 <ul class="how"><li>You own a set of paint bottles, and the paint in them has to last the whole run. Each turn you draw ${handSize()} of them onto the palette above your painter and get ${ACTS} actions. Every pour is gone for good. Hover a blob to see its name and pours left.</li>
 <li>Click a blob to open its menu. The slider sets the pour size, from 10% up to a full pour. Then click a bowl to pour into it. A Rival painter mixes the same colour in their own bowl: if they finish first, you lose, so pour into their bowl to throw them off. The boss, the Grey Critic, races you: they mix a secret colour of their own, a full or half bottle at a time, and splash bad paint into your bowl. If they match it perfectly before you finish, you lose. Pour paint into their bowl to sabotage them: push it far enough off and they have to dump it and start over. The Critic has 3 hearts: finish 3 mixes to beat them, and each heart they lose makes them stronger. Any size spends one pour of paint. The basics can also use a small power: Red blocks 5, Yellow wards off the next splash, Blue draws 1, White softens critiques by 1, and Black clears the last dose in the bowl. Colours you win have stronger powers. Off-colours like Green pour and fire their power at once. Legendary paints give a live preview: drag their slider and the bowl and gauges show the result before you pour.</li>
 <li><b>Each colour can be played once per turn</b>: one pour of any size, or one use. So you can't pour two Blues, or pour Red and also block with it, in the same turn.</li>
-<li>Missing a colour? The little bottle under the easel buys a pour of a basic colour for ${BORROW} coins each, as many as you can afford. Dumping the bowl costs ${DUMP} actions and wastes what's in it.</li>
+<li>Missing a colour? The little bottle under the easel gets you a pour of a basic colour for ${BORROW} mental health each. It can't take you below 1. Dumping the bowl costs ${DUMP} actions and wastes what's in it.</li>
 <li>The bowl mixes like real paint: Yellow and Blue make green, Red and Blue make purple, Red and Yellow make orange. Each dose shifts the mix in proportion to what's already there. Paints have different strengths, like the real thing: Black is very strong, White fairly strong, and Yellow weak. Start with full pours of the main colours and nudge with small amounts of Black. There are no numbers. Trust your eye and your colour theory.</li>
 <li>Every enemy is a critic. They show their next move: a critique (it costs you mental health, and Block soaks it up), a splash of paint into your bowl, a buff, or a debuff on your next turn (random pour sizes, no powers, fewer draws or actions, or half Block). Elites and the boss can also smear paint into the target colour, shifting what you need to mix. End your turn and they act. Your ${MAXHP} mental health lasts the whole run.</li>
 <li>Three gauges beside the easel compare your mix to the target. <b>Light</b>: how light or dark it is (White lightens, Black darkens). <b>Hue</b>: where it sits on the colour wheel. The ends of the bar name the neighbouring hues, like pink and orange for a red, or yellow and teal for a green. <b>Vivid</b>: how strong the colour is versus greyish (pure colours are vivid; Black, White and the opposite colour grey it out). Each gauge has the target in the middle. The marker sits above it when your mix is too light, orange or vivid, and below it when it's too dark, pink or grey. Get the marker into the light green zone to pass, or the dark green centre for a perfect match. Get all three green and submit.</li>
