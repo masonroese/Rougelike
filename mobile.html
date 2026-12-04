@@ -528,6 +528,10 @@ const FOES={
   // The Bull ignores you until you play a red paint. Then it's enraged and critiques for 25 every turn.
   cat:{n:'The Bull',col:'#c1272d',blob:1,bull:1,pat:[['idle']],
     says:['SNORT. YOU SHOWED ME RED.','THAT. COLOUR.','*stamps and charges at the canvas*','RED! RED EVERYWHERE!']},
+  janitor:{n:'Night janitor',col:'#4f6b5a',look:{skin:'#c99272',hair:'#3a2a1a',hat:'cap',hatc:'#4f6b5a',extra:'moustache'},pat:[['atk',6],['splash','white'],['drowsy',1],['atk',7]],
+    says:['I clean up worse than this every night.','Is that paint or a spill?','Mop it and start over.','Five more hours till my break.']},
+  auction:{n:'Auctioneer',col:'#2a2a3a',elite:1,look:{skin:'#efc9ad',hair:'#6b4a2b',extra:'monocle'},pat:[['buff',2],['multi',3,3],['splash','black'],['tired',1],['atk',12]],
+    says:['Going once! Going twice! Worthless!','Do I hear one coin? Anyone?','Lot 47: a mistake.','Sold, to nobody.']},
   moth:{n:'Art student',col:'#2b2b33',look:{skin:'#f3d2b8',hair:'#3a1f4a',hat:'beret',hatc:'#c1272d',extra:'glasses'},pat:[['silence'],['atk',6],['focus'],['atk',5]],
     says:['Very derivative.','Have you even read any colour theory?','I did that in first year.','It lacks a certain... intent.']},
   golem:{n:'Art blogger',col:'#7a4fa0',elite:1,look:{skin:'#d8a47f',hair:'#e6c35a',extra:'phone'},pat:[['atk',11],['smear','white'],['silence'],['splash','green'],['atk',7]],
@@ -621,10 +625,10 @@ function makeRoom(type){
   const g=f+(elite?1:0),fam=Math.random()<Math.min(1,Math.max(0,(g-2)/4))?'red':'wheel',lo=Math.min(0.75,f/8*0.7+(elite?0.15:0));
   pickTol=r1(Math.max(0.6,1.8-f*0.14-(elite?0.2:0)));
   // From room 3, some plain battles are a gang: one critic cheers the others on and heckles you, the rest critique and splash.
-  if(type==='battle'&&!RM_FORCE_BULL&&(f>=2&&Math.random()<0.3||RM_FORCE_MULTI)){const n=RM_FORCE_MULTI||(f>=5&&Math.random()<0.3?3:2),ks=shuffle(['imp','rat','guard','moth']);
+  if(type==='battle'&&!RM_FORCE_BULL&&(f>=2&&Math.random()<0.3||RM_FORCE_MULTI)){const n=RM_FORCE_MULTI||(f>=5&&Math.random()<0.3?3:2),ks=shuffle(['imp','rat','guard','moth','janitor']);
     const foes=[...ks.slice(0,n-1).map(k=>({k,role:'atk'})),{k:ks[n-1],role:'sup'}];
     return{type,multi:n,title:'Gang of critics',foe:foes[0].k,foes,tol:r1(Math.max(0.9,2.1-f*0.14)),targets:foes.map(()=>pickTarget(lo,lo+0.3,fam)),bonus:Math.floor(f/2)}}
-  const foe=rival?'rival':elite?pick(['golem','knight']):(RM_FORCE_BULL?'cat':pick(['imp','rat','guard','cat','moth']));
+  const foe=rival?'rival':elite?pick(['golem','knight','auction']):(RM_FORCE_BULL?'cat':pick(['imp','rat','guard','cat','moth','janitor']));
   return{type,title:rival?'Rival painter':elite?'Elite battle':'Battle',foe,
     // The first two rooms are gentler: wider bands and softer critiques.
     tol:r1(Math.max(0.6,1.8-f*0.14-(elite?0.2:0))+(f===0?0.35:f===1?0.2:0)),targets:[pickTarget(lo,lo+0.3,foe==='cat'?'red':fam)],bonus:foe==='cat'?0:f===0?-2:f===1?-1:Math.floor(f/2)};
@@ -1384,6 +1388,7 @@ document.addEventListener('keydown',e=>{
   if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('[data-node]')){e.preventDefault();chooseNode(e.target.closest('[data-node]').dataset.node);return}
   if(busy()||!E||bannerUp())return;
   const onBtn=document.activeElement&&document.activeElement.tagName==='BUTTON';
+  if(/^[1-9]$/.test(e.key)&&!e.ctrlKey&&!e.metaKey){const b=document.querySelector(`[data-dab="${+e.key-1}"]`);if(b){b.click();return}}
   if(e.key==='e'||e.key==='E')endTurn();
   else if(e.key==='Enter'&&!onBtn)submit();
 });
