@@ -344,6 +344,12 @@ html.land .feasel{margin-right:-40px}html.land .feasel svg.eback{width:60px!impo
 #submit.ready{animation:readyglow 1.2s ease-in-out infinite}@keyframes readyglow{0%,100%{box-shadow:0 0 0 0 rgba(232,180,58,.8)}50%{box-shadow:0 0 0 8px rgba(232,180,58,0)}}
 #endturn.nudge{border-color:var(--gilt);animation:readyglow 1.2s ease-in-out infinite}
 .runstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.runstats div{background:light-dark(#f6ece6,#3a2026);border-radius:12px;padding:10px 6px;text-align:center;display:flex;flex-direction:column}.runstats b{font:400 26px Chango,serif}.runstats span{font-size:12px;color:var(--mute);font-weight:700}
+.tonics{flex:0 0 auto;gap:4px}.tonics .tonic,.tonics .tslot{width:30px;height:30px;min-height:30px;border-radius:50%;padding:0;display:grid;place-items:center}
+.tonics .tonic{background:rgba(255,255,255,.14);border:2px solid #9fd3ff}.tonics .tonic svg{width:22px;height:22px}.tonics .tslot{border:2px dashed rgba(255,255,255,.3)}
+.tiprow{display:flex;gap:6px;margin-top:8px}.tiprow .tipgo{flex:1;min-height:34px;padding:4px 10px}
+html.mobile .tonics .tonic,html.mobile .tonics .tslot{width:26px;height:26px;min-height:26px}
+html.mobile .tonics .tslot{display:none}html.mobile .tonics:empty{display:none}html.mobile .tonics .tonic{width:24px;height:24px;min-height:24px}html.mobile .tonics .tonic svg{width:17px;height:17px}
+html.mobile .bar .insp{order:10}html.mobile .bar .tonics{order:11}html.mobile .bar .insp:empty{display:none}
 </style>
 </head>
 <body>
@@ -352,7 +358,7 @@ html.land .feasel{margin-right:-40px}html.land .feasel svg.eback{width:60px!impo
   <div class="hp" id="hpbox"></div>
   <div class="stat" id="coins"></div>
   <div class="stat" id="roomno"></div>
-  <div class="insp" id="insp"></div>
+  <div class="insp" id="insp"></div><div class="insp tonics" id="tonics"></div>
   <button id="mapBtn" class="mapbtn">Map</button><button id="supBtn" class="mapbtn sup">Supplies</button><button id="fsBtn" class="mapbtn sup" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   <div class="menuwrap"><button id="menuBtn" aria-haspopup="true" aria-expanded="false">Menu ▾</button>
     <div class="menu" id="menu" hidden>
@@ -483,6 +489,19 @@ const UPG={dropper:['Dropper','Click its icon in battle: once per battle, play a
   perfect:['Perfectionist','Perfect matches (all three gauges) earn 15 extra coins.'],
   mirror:['Hand mirror','The Rival painter and the Grey Critic keep their easels turned away from you. With this you can see what they are painting and how close they are.'],
   rack:['Bottle rack','Click its icon in battle to cycle: spend 1 action to set a bottle on your palette aside and draw another.']};
+// Tonics: single-use pick-me-ups. You can carry 3. Drink one in battle for free (no action).
+const TONIC_MAX=3;
+const TONICS={
+  espresso:{n:'Espresso',c:'#6b3e1f',d:'+2 actions this turn.',u:()=>{C.act+=2;return'+2 actions.'}},
+  fixative:{n:'Fixative spray',c:'#3d7bd4',d:'Block 12.',u:()=>block(12)},
+  salts:{n:'Smelling salts',c:'#2ecc71',d:'Recover 12 mental health.',u:()=>heal(12)},
+  solvent:{n:'Solvent',c:'#5fe3e3',d:'Remove all enemy paint from your bowl.',u:()=>cleanse(99)},
+  earplugs:{n:'Earplugs',c:'#e8b43a',d:'Shake off Shaky, Silenced, Brittle and Colourblind.',u:()=>{C.shaky=0;C.silenced=false;C.frail=false;C.blind=false;return'You feel like yourself again.'}},
+  sketch:{n:'Sketchbook',c:'#b497d6',d:'Draw 2 bottles.',u:()=>draw(2)},
+  turps:{n:'Turpentine fumes',c:'#8a8f3a',d:'Stun the front critic: it skips its next move.',u:()=>{E.stun++;return`${E.n} is stunned.`}}};
+const TONIC_I=c=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6v2h-1v4l5 8a3 3 0 0 1-2.6 5H7.6A3 3 0 0 1 5 16l5-8V4H9z" fill="#fff" stroke="#3a1a20" stroke-width="1.4"/><path d="M7.2 14h9.6l1.6 2.6a1.6 1.6 0 0 1-1.4 2.4H7a1.6 1.6 0 0 1-1.4-2.4z" fill="${c}"/></svg>`;
+const giveTonic=(k=pick(Object.keys(TONICS)))=>{R.tonics=R.tonics||[];if(R.tonics.length>=TONIC_MAX)return'';R.tonics.push(k);return k};
+function drinkTonic(i){const k=(R.tonics||[])[i];if(!k||!E||busy()||S.tossing)return;R.tonics.splice(i,1);S.last=`${TONICS[k].n}: `+TONICS[k].u();render()}
 // Inspirations you click to use. They get a blue icon.
 const ACTIVE={rack:{go:'Cycle a bottle (1 action)',ok:()=>canCycle(),act:()=>{S.cycling=true}},
   dropper:{go:'Use the Dropper',ok:()=>!S.usedDropper&&!S.again,act:()=>{S.again=true},done:()=>S.usedDropper?'Used this battle':S.again?'Ready: replay a colour':''},
@@ -1027,7 +1046,7 @@ function doSubmit(){
     let more='';if(E.duel){if(E.hearts<=2&&!E.p5){E.bonus+=5;E.p5=true;more+=' Rattled, they sharpen up: <b>+5 critique</b>.'}if(E.hearts<=1&&!E.crit){E.crit=true;more+=' Furious, they find their edge: <b>CRITique</b>, each critique has a 50% chance to hit twice as hard. They will splash black now, too.'}}
     const left=E.duel?E.hearts:RM.targets.length-S.ti;S.last='';
     show(head+`<p>${E.duel?`${lost>1?`A perfect mix! ${esc(E.n)} loses 2 hearts.`:`${esc(E.n)} loses a heart.`}${more} ${left} more ${left>1?'mixes':'mix'} to go.`:'One more red to go. Your hand and the Critic carry on.'}</p><button class="primary" data-close>Keep going</button>`);render();return}
-  if(RM.type==='boss'){if(!R.dev){book.wins++;saveBook();clearRun()}show(head+`<p>The Grey Critic leaves in disgust. The gallery is yours, with ${R.hp} mental health to spare.</p><button class="primary" data-act>Start a new run</button>`);return}
+  if(RM.type==='boss'){if(!R.dev){book.wins++;saveBook();clearRun()}show(head+`<p>The Grey Critic leaves in disgust. The gallery is yours, with ${R.hp} mental health to spare.</p>${runStats()}<button class="primary" data-act>Start a new run</button>`);return}
   const elite=RM.type==='elite'||RM.type==='rival';
   // More gauges in the perfect zone means better paint and more coins. All three guarantees a legendary.
   // Uncommon and legendary drop rates are 15% lower than they used to be.
@@ -1037,6 +1056,8 @@ function doSubmit(){
   coins+=[0,6,14,30][np]+(p&&has('perfect')?15:0);
   if(has('piggy'))coins+=8;
   R.coins+=coins;notes.push(`You earn ${coins} coins.`);
+  // Tonics: elites always drop one, other fights sometimes do.
+  if(Math.random()<(elite?1:0.4)){const k=giveTonic();notes.push(k?`You find a tonic: <b>${TONICS[k].n}</b>.`:'You spot a tonic, but your pockets are full.')}
   if(has('air'))notes.push(heal(6));
   const done=()=>show(head+`<p>${notes.join(' ')}</p><button class="primary" data-go>Choose a paint bottle</button>`);
   after=()=>colourReward(odds,'Restock your palette','',p);
@@ -1070,11 +1091,19 @@ const EVENTS=[
   {t:'A quiet studio',d:'Somewhere to sit down for a while.',go:()=>{heal(20);msg('A quiet studio','You rest. Healed up to 20 health.')}},
   {t:'A shady dealer',d:'"Legendary pigment, cheap. Costs you a little blood."',go:()=>show(`<h3>A shady dealer</h3><p>Pay 10 mental health for a pick of legendary paint?</p><div class="row"><button class="primary" data-deal>Pay 10 mental health</button><button data-skip>No thanks</button></div>`)},
   {t:'A forgotten toolbox',d:'Something inspiring rattles inside.',go:()=>{const free=Object.keys(UPG).filter(k=>!has(k));if(free.length){const k=pick(free);R.upg.push(k);msg('A forgotten toolbox',`You feel inspired: ${UPG[k][0]}. ${UPG[k][1]}`)}else{heal(10);msg('A forgotten toolbox','Empty, but there was a snack. Healed up to 10.')}}},
-  {t:'A hall of mirrors',d:'Your palette stares back at you, twice.',go:()=>{const counts=[...new Set(R.deck)];show(`<h3>A hall of mirrors</h3><p>Pick a bottle. It gains 3 pours.</p><div class="choices">${counts.map(k=>`<button class="choice r${P[k].r}" data-copy="${k}"><span class="sw" style="background:${P[k].hex}"></span><span class="t">${P[k].n}</span></button>`).join('')}</div><div class="row"><button data-skip>Leave</button></div>`)}}
+  {t:'A hall of mirrors',d:'Your palette stares back at you, twice.',go:()=>{const counts=[...new Set(R.deck)];show(`<h3>A hall of mirrors</h3><p>Pick a bottle. It gains 3 pours.</p><div class="choices">${counts.map(k=>`<button class="choice r${P[k].r}" data-copy="${k}"><span class="sw" style="background:${P[k].hex}"></span><span class="t">${P[k].n}</span></button>`).join('')}</div><div class="row"><button data-skip>Leave</button></div>`)}},
+  {t:'A gallery opening',d:'Free wine, loud opinions, and a host who likes your work.',choices:[{t:'Have a glass (recover 15)',go:()=>heal(15)},{t:'Work the room (+60 coins)',go:()=>{R.coins+=60;return'+60 coins.'}}]},
+  {t:'A street performer',d:'"Double or nothing on the colour of my next balloon!"',choices:[{t:'Bet 30 coins',ok:()=>R.coins>=30,go:()=>{R.coins-=30;if(Math.random()<0.5){R.coins+=75;return'Red balloon! You win 75 coins.'}return'Blue balloon. Your 30 coins float away.'}},{t:'Keep walking',go:()=>'You keep your coins and your dignity.'}]},
+  {t:'A dusty cabinet',d:'Little bottles clink behind the glass.',choices:[{t:'Take what fits',go:()=>{const got=[giveTonic(),giveTonic()].filter(Boolean);return got.length?`You take ${got.map(k=>TONICS[k].n).join(' and ')}.`:'Your pockets are already full of tonics.'}},{t:'Break the lock for coins (lose 8 mental health)',go:()=>{R.hp=Math.max(1,R.hp-8);R.coins+=50;return'Glass everywhere. +50 coins, −8 mental health.'}}]},
+  {t:'A kind teacher',d:'An old painter watches you mix for a while.',choices:[{t:'Ask for a lesson',go:()=>{const ks=COMMON.filter(k=>lv(k)<MAXLV);if(!ks.length)return'You already know everything they could teach.';const k=pick(ks);R.lv[k]=lv(k)+1;return`${P[k].n} upgraded: ${P[k].use}.`}},{t:'Ask for a tonic',go:()=>{const k=giveTonic('espresso');return k?'They hand you an Espresso. "You look tired."':'You have no room for it.'}}]}
 ];
-function event(){const ev=pick(EVENTS);show(`<h3>? ${ev.t}</h3><p>${ev.d}</p><button class="primary" data-ev>Look closer</button>`);after=ev.go}
+let evNow=null;
+function event(){const ev=pick(EVENTS);if(ev.choices){evNow=ev;show(`<h3>? ${ev.t}</h3><p>${ev.d}</p><div class="row">${ev.choices.map((c,i)=>`<button class="${i?'':'primary'}" data-evc="${i}" ${c.ok&&!c.ok()?'disabled':''}>${c.t}</button>`).join('')}</div>`);return}
+  show(`<h3>? ${ev.t}</h3><p>${ev.d}</p><button class="primary" data-ev>Look closer</button>`);after=ev.go}
+function eventOld(){const ev=pick(EVENTS);show(`<h3>? ${ev.t}</h3><p>${ev.d}</p><button class="primary" data-ev>Look closer</button>`);after=ev.go}
 function msg(t,body){show(`<h3>${t}</h3><p>${body}</p><button class="primary" data-skip>Move on</button>`)}
-function lose(why){if(!R.dev)clearRun();show(`<h3>The run is over</h3><p>${why}</p><div class="runstats"><div><b>${R.floor+1}</b><span>room reached</span></div><div><b>${R.mixes||0}</b><span>mixes finished</span></div><div><b>${R.perfects||0}</b><span>perfect</span></div><div><b>${R.upg.length}</b><span>Inspirations</span></div></div><p class="desc">Your recipe book keeps every colour you made.</p><button class="primary" data-act>Start a new run</button>`)}
+const runStats=()=>`<div class="runstats"><div><b>${Math.min(R.floor+1,FLOORS)}</b><span>room reached</span></div><div><b>${R.mixes||0}</b><span>mixes finished</span></div><div><b>${R.perfects||0}</b><span>perfect</span></div><div><b>${R.upg.length}</b><span>Inspirations</span></div></div>`;
+function lose(why){if(!R.dev)clearRun();show(`<h3>The run is over</h3><p>${why}</p>${runStats()}<p class="desc">Your recipe book keeps every colour you made.</p><button class="primary" data-act>Start a new run</button>`)}
 
 // ---------- shop ----------
 const removeCost=()=>50+25*R.removes;
@@ -1083,7 +1112,7 @@ function openShop(){
   if(!RM.stock){
     const paints=[{k:'basic',n:3,price:rint(22,30)}];for(let i=0;i<4;i++){const k=rollColour([.5,.35,.15]);paints.push({k,n:PACK[P[k].r],price:Math.round(PRICE[P[k].r]*(0.85+Math.random()*0.3))})}
     const ins=shuffle(Object.keys(UPG).filter(k=>!has(k))).slice(0,3).map(k=>({k,price:rint(90,140)}));
-    RM.stock={paints,ins,myst:{price:rint(65,80)}};
+    RM.stock={paints,ins,myst:{price:rint(65,80)},ton:shuffle(Object.keys(TONICS)).slice(0,3).map(k=>({k,price:rint(28,42)}))};
   }
   const{paints,ins}=RM.stock,c=R.coins,my=RM.stock.myst,left=Object.keys(UPG).filter(k=>!has(k));
   const price=(p,sold,note)=>`<span class="price">${sold?(note||'Sold'):`${COIN_I}${p}`}</span>`;
@@ -1094,6 +1123,7 @@ function openShop(){
     ?card(`data-buyp="${i}"`,0,it.sold||c<it.price,plus(it.n),` style="background:conic-gradient(${COMMON.map(k=>P[k].hex).join(',')})">`,'Basic refill','Random basics. At least two go into Red.',it.price,it.sold)
     :card(`data-buyp="${i}"`,P[it.k].r,it.sold||c<it.price,plus(it.n),` style="background:${P[it.k].hex}">`,P[it.k].n,paintTxt(it.k),it.price,it.sold)).join('')}</div>
   <p><b>Inspirations</b></p><div class="choices">${ins.map((it,i)=>card(`data-buyi="${i}"`,2,it.sold||c<it.price,'',` style="background:${ACTIVE[it.k]?'#2f6fd6':'#7d1022'}">${svgI(it.k)}`,UPG[it.k][0],UPG[it.k][1],it.price,it.sold)).join('')}${left.length?card('data-buymy',2,my.sold||c<my.price,'',' style="background:conic-gradient(#c1272d,#e8b43a,#3aa0a0,#7a4fa0,#c1272d)">?',my.sold?UPG[my.got][0]:'Mystery Inspiration',my.sold?UPG[my.got][1]:'A random Inspiration you don\'t own yet.',my.price,my.sold,'You got it'):''}${!ins.length&&!left.length?'<p class="desc">You own every Inspiration.</p>':''}</div>
+  ${RM.stock.ton?`<p><b>Tonics</b> <span class="desc">(single use, carry up to ${TONIC_MAX})</span></p><div class="choices">${RM.stock.ton.map((it,i)=>card(`data-buyt="${i}"`,1,it.sold||c<it.price||(R.tonics||[]).length>=TONIC_MAX,'',` style="background:${TONICS[it.k].c}">${TONIC_I(TONICS[it.k].c)}`,TONICS[it.k].n,TONICS[it.k].d,it.price,it.sold)).join('')}</div>`:''}
   <p><b>Upgrade a basic</b> <span class="desc">(once per shop)</span></p><div class="choices">${COMMON.map(k=>{const L=lv(k),max=L>=MAXLV;let next='';if(!max){R.lv[k]=L+1;next=P[k].use;R.lv[k]=L}
     return card(`data-upb="${k}"`,0,RM.upgraded||max||c<upCost(),'',` style="background:${P[k].hex}">`,`${P[k].n}${L?` ${'★'.repeat(L)}`:''}`,max?`${P[k].use}.`:`${next}.`,upCost(),max||RM.upgraded,max?'Maxed':'Done this shop')}).join('')}</div>
   <div class="row"><button data-buyrm ${RM.removed||c<removeCost()?'disabled':''}>${RM.removed?'Paint removed':`Remove a bottle <span class="price inl">${COIN_I}${removeCost()}</span>`}</button><button class="primary" data-skip>Leave the shop</button></div></div>`);
@@ -1166,6 +1196,7 @@ function takeDrop(k){const src=$('dicon');if(has(k))return;R.upg.push(k);renderB
   const an=fl.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${b.left+b.width/2-(a.left+a.width/2)}px,${b.top+b.height/2-(a.top+a.height/2)}px) scale(${b.width/a.width})`}],{duration:750,easing:'cubic-bezier(.5,0,.3,1)',fill:'forwards'});
   let ok=false;const end=()=>{if(ok)return;ok=true;fin()};an.onfinish=end;setTimeout(end,900)}
 function renderBar(){
+  $('tonics').innerHTML=Array.from({length:TONIC_MAX},(_,i)=>{const k=(R.tonics||[])[i];return k?`<button data-tonic="${i}" class="tonic" title="${TONICS[k].n}: ${TONICS[k].d}" aria-label="${TONICS[k].n}">${TONIC_I(TONICS[k].c)}</button>`:'<span class="tslot" title="Empty tonic slot"></span>'}).join('');
   $('hpbox').innerHTML=`<span>Mental health ${R.hp} / ${MAXHP}</span><span class="track"><i style="width:${R.hp/MAXHP*100}%"></i></span>`;
   $('coins').textContent=`${R.coins} coins`;
   $('roomno').textContent=RM&&RM.type==='boss'?'Boss':`Room ${Math.min(R.floor+1,FLOORS)} of ${FLOORS}`;
@@ -1240,6 +1271,7 @@ function intro(first){show(`<h3>Roug<span style="color:#c1272d">e</span>like</h3
 <ul class="how"><li>You own a set of paint bottles, and the paint in them has to last the whole run. Each turn you draw ${handSize()} of them onto the palette above your painter and get ${ACTS} actions. Every pour is gone for good. Hover a blob to see its name and pours left.</li>
 <li>Click a blob to open its menu. The slider sets the pour size, from 10% up to a full pour. Then click a bowl to pour into it. A Rival painter mixes the same colour in their own bowl: if they finish first, you lose, so pour into their bowl to throw them off. The boss, the Grey Critic, races you: they mix a secret colour of their own, a full or half bottle at a time, and splash bad paint into your bowl. If they match it perfectly before you finish, you lose. Pour paint into their bowl to sabotage them: push it far enough off and they have to dump it and start over. The Critic has 3 hearts: finish 3 mixes to beat them, and each heart they lose makes them stronger. Any size spends one pour of paint. The basics can also use a small power: Red blocks 5, Yellow wards off the next splash, Blue draws 1, White softens critiques by 1, and Black clears the last dose in the bowl. Colours you win have stronger powers. Off-colours like Green pour and fire their power at once. Legendary paints give a live preview: drag their slider and the bowl and gauges show the result before you pour.</li>
 <li><b>Each colour can be played once per turn</b>: one pour of any size, or one use. So you can't pour two Blues, or pour Red and also block with it, in the same turn.</li>
+<li>Tonics are single-use pick-me-ups. You can carry 3 (the flasks in the top bar). Click one in battle to drink it for free. Elites always drop one, other fights sometimes do, and shops sell them.</li>
 <li>Every run starts with a gift of your choice. On the map, Studios (the easel) let you rest to recover mental health or practise to upgrade a basic colour for free. There is always one right before the boss. The first two rooms are gentler while you warm up.</li>
 <li>Missing a colour? The little bottle under the easel gets you a pour of a basic colour for ${BORROW} mental health each. It can't take you below 1. Dumping the bowl costs ${DUMP} actions and wastes what's in it.</li>
 <li>The bowl mixes like real paint: Yellow and Blue make green, Red and Blue make purple, Red and Yellow make orange. Each dose shifts the mix in proportion to what's already there. Paints have different strengths, like the real thing: Black is very strong, White fairly strong, and Yellow weak. Start with full pours of the main colours and nudge with small amounts of Black. There are no numbers. Trust your eye and your colour theory.</li>
@@ -1280,7 +1312,7 @@ $('endturn').addEventListener('click',endTurn);
 const menu=$('menu'),menuBtn=$('menuBtn');
 const closeMenu=()=>{menu.hidden=true;menuBtn.setAttribute('aria-expanded','false')};
 menuBtn.addEventListener('click',e=>{e.stopPropagation();menu.hidden=!menu.hidden;menuBtn.setAttribute('aria-expanded',String(!menu.hidden));tipOff()});
-document.addEventListener('click',e=>{if(!e.target.closest('.menuwrap'))closeMenu();if(!e.target.closest('[data-insp]'))tipOff()});
+document.addEventListener('click',e=>{if(!e.target.closest('.menuwrap'))closeMenu();if(!e.target.closest('[data-insp],[data-tonic]'))tipOff()});
 let stash=null;
 const overlayOpen=()=>{stash=busy()?$('ovCard').innerHTML:null};
 menu.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;closeMenu();const m=b.dataset.m;
@@ -1297,6 +1329,12 @@ menu.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)ret
 $('mapBtn').addEventListener('click',()=>{closeMenu();tipOff();menu.querySelector('[data-m=map]').click()});
 $('supBtn').addEventListener('click',()=>{closeMenu();tipOff();menu.querySelector('[data-m=palette]').click()});
 let tipEl=null;const tipOff=()=>{tipEl&&tipEl.remove();tipEl=null};
+$('tonics').addEventListener('click',e=>{const b=e.target.closest('[data-tonic]');if(!b)return;e.stopPropagation();const i=+b.dataset.tonic,k=R.tonics[i],was=tipEl&&tipEl.dataset.k==='t'+i;tipOff();if(was||!k)return;
+  tipEl=document.createElement('div');tipEl.className='tip';tipEl.dataset.k='t'+i;const r=b.getBoundingClientRect();tipEl.style.left=Math.min(r.left,innerWidth-270)+'px';tipEl.style.top=(r.bottom+8)+'px';
+  const nm=document.createElement('b');nm.textContent=TONICS[k].n;tipEl.append(nm,document.createElement('br'),TONICS[k].d);const row=document.createElement('div');row.className='tiprow';
+  if(RM&&E&&S&&!busy()){const go=document.createElement('button');go.className='primary tipgo';go.textContent='Drink';go.addEventListener('click',ev=>{ev.stopPropagation();tipOff();drinkTonic(i)});row.append(go)}
+  else{const sm=document.createElement('small');sm.textContent='Drink it during a battle. It costs no action.';tipEl.append(document.createElement('br'),sm)}
+  const th=document.createElement('button');th.className='tipgo';th.textContent='Throw away';th.addEventListener('click',ev=>{ev.stopPropagation();tipOff();R.tonics.splice(i,1);renderBar()});row.append(th);tipEl.append(row);document.body.append(tipEl)});
 $('insp').addEventListener('click',e=>{const b=e.target.closest('[data-insp]');if(!b)return;e.stopPropagation();const k=b.dataset.insp,was=tipEl&&tipEl.dataset.k===k;tipOff();if(was)return;
   tipEl=document.createElement('div');tipEl.className='tip';tipEl.dataset.k=k;const r=b.getBoundingClientRect();tipEl.style.left=Math.min(r.left,innerWidth-270)+'px';tipEl.style.top=(r.bottom+8)+'px';
   const nm=document.createElement('b');nm.textContent=UPG[k][0];tipEl.append(nm,document.createElement('br'),UPG[k][1]);
@@ -1317,6 +1355,7 @@ $('ovCard').addEventListener('click',e=>{
   if(g('data-dev')){devMenu();return}
   if(g('data-tback')){title();return}
   if(b=g('data-devgo')){devRun(b.dataset.devgo);return}
+  if(b=g('data-evc')){const ev=evNow,c=ev&&ev.choices[+b.dataset.evc];evNow=null;if(c){const m=c.go();renderBar();msg(ev.t,m)}return}
   if(b=g('data-boon')){const o=offered[+b.dataset.boon];if(o){const m=o.go();renderBar();show(`<h3>${o.t}</h3><p>${m}</p><button class="primary" data-go>To the map</button>`);after=()=>chooseRoute()}return}
   if(g('data-rest')){const h=heal(Math.round(MAXHP*REST));show(`<h3>Rested</h3><p>${h}</p><button class="primary" data-go>Back to the map</button>`);after=()=>nextFloor();return}
   if(g('data-practise')){practise();return}
@@ -1332,6 +1371,7 @@ $('ovCard').addEventListener('click',e=>{
   if(g('data-skip')){shopMode=false;nextFloor();return}
   if(g('data-shopback')){openShop();return}
   if(b=g('data-buyp')){const it=RM.stock.paints[+b.dataset.buyp];if(!it.sold&&R.coins>=it.price){R.coins-=it.price;it.sold=true;for(let i=0;i<it.n;i++)addInk(it.k==='basic'?(i<2?'red':pick(COMMON)):it.k,1)}openShop();return}
+  if(b=g('data-buyt')){const it=RM.stock.ton[+b.dataset.buyt];if(!it.sold&&R.coins>=it.price&&giveTonic(it.k)){R.coins-=it.price;it.sold=true}openShop();return}
   if(b=g('data-buyi')){const it=RM.stock.ins[+b.dataset.buyi];if(!it.sold&&R.coins>=it.price&&!has(it.k)){R.coins-=it.price;it.sold=true;R.upg.push(it.k);if(it.k==='steady')0}openShop();return}
   if(b=g('data-upb')){const k=b.dataset.upb;if(!RM.upgraded&&R.coins>=upCost()&&lv(k)<MAXLV){R.coins-=upCost();R.ups++;R.lv[k]=lv(k)+1;RM.upgraded=true}openShop();return}
   if(g('data-buymy')){const my=RM.stock.myst,left=Object.keys(UPG).filter(k=>!has(k));if(!my.sold&&R.coins>=my.price&&left.length){R.coins-=my.price;my.sold=true;my.got=pick(left);R.upg.push(my.got);RM.stock.ins.forEach(it=>{if(it.k===my.got)it.sold=true})}openShop();return}
