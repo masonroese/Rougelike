@@ -341,6 +341,9 @@ html.land .feasel{margin-right:-40px}html.land .feasel svg.eback{width:60px!impo
 .fxsay.zzz{color:#9fc6ff;font-size:28px}.fxsay.grey{color:#bdbdbd;font-size:24px}
 .fxorb{position:fixed;z-index:35;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#ffe27a;box-shadow:0 0 10px 3px #ffd34d;pointer-events:none}
 .fxcrack{position:fixed;z-index:35;pointer-events:none}.fxcrack svg{width:100%;height:100%;fill:none;stroke:#2a1116;stroke-width:2.5;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 1px #fff)}
+#submit.ready{animation:readyglow 1.2s ease-in-out infinite}@keyframes readyglow{0%,100%{box-shadow:0 0 0 0 rgba(232,180,58,.8)}50%{box-shadow:0 0 0 8px rgba(232,180,58,0)}}
+#endturn.nudge{border-color:var(--gilt);animation:readyglow 1.2s ease-in-out infinite}
+.runstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.runstats div{background:light-dark(#f6ece6,#3a2026);border-radius:12px;padding:10px 6px;text-align:center;display:flex;flex-direction:column}.runstats b{font:400 26px Chango,serif}.runstats span{font-size:12px;color:var(--mute);font-weight:700}
 </style>
 </head>
 <body>
@@ -517,7 +520,7 @@ const FOES={
   critic:{n:'The Grey Critic',col:'#5d5f66',bowl:1,look:{skin:'#e2c2aa',hair:'#9ea0a6',hat:'beret',hatc:'#3a3c42',extra:'glasses'},duel:1,pat:[['atk',8],['smear','black'],['sab'],['silence'],['multi',4,2],['sab'],['frail'],['buff',2],['atk',9],['sab'],['smear','white']],
     says:['Grey. Utterly grey.','I have reviewed better in a parking lot.','Derivative, timid, and somehow loud.','I will be writing about this. Unkindly.','One star, and that is generous.']}
 };
-const ROOMTYPE={battle:['Battle','#7d1022'],elite:['Elite','#c99a3b'],event:['?','#3d8bd4'],shop:['Shop','#2f8f5a'],rival:['Rival','#5b3f8f'],boss:['Boss','#2a1116']};
+const ROOMTYPE={rest:['Studio','#c25f2a'],battle:['Battle','#7d1022'],elite:['Elite','#c99a3b'],event:['?','#3d8bd4'],shop:['Shop','#2f8f5a'],rival:['Rival','#5b3f8f'],boss:['Boss','#2a1116']};
 
 // ---------- helpers ----------
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -566,7 +569,7 @@ function newRun(count=true){
   R=newR();
   R.map=genMap();R.pos=null;R.path=[];
   if(count){book.runs++;saveBook()}
-  RM=null;clearRun();chooseRoute();
+  RM=null;clearRun();boons();
 }
 // Can this colour be mixed from the bottles you have? Tries every set of up to 3 of them at a few ratios.
 function canMake(n,tol){const ks=R.deck.filter(k=>R.ink[k]>0&&!P[k].gold),t=TARGETS[n].m,W=[1,2,3,5];
@@ -592,6 +595,7 @@ function makeRoom(type){
   const f=R.floor;
   if(type==='event')return{type,title:'? room'};
   if(type==='shop')return{type,title:'Shop'};
+  if(type==='rest')return{type,title:'Studio'};
   if(type==='boss')return{type,title:'Boss: The Grey Critic',foe:'critic',tol:0.6,targets:(pickTol=0.6,[pickTarget(0.55,0.8,'red'),pickTarget(0.65,0.9,'red'),pickTarget(0.7,1,'red')]),bonus:2};
   const rival=type==='rival',elite=type==='elite'||rival;
   // Early rooms ask for any colour on the wheel; from room 4 on, reds take over.
@@ -603,7 +607,8 @@ function makeRoom(type){
     return{type,multi:n,title:'Gang of critics',foe:foes[0].k,foes,tol:r1(Math.max(0.9,2.1-f*0.14)),targets:foes.map(()=>pickTarget(lo,lo+0.3,fam)),bonus:Math.floor(f/2)}}
   const foe=rival?'rival':elite?pick(['golem','knight']):(RM_FORCE_BULL?'cat':pick(['imp','rat','guard','cat','moth']));
   return{type,title:rival?'Rival painter':elite?'Elite battle':'Battle',foe,
-    tol:r1(Math.max(0.6,1.8-f*0.14-(elite?0.2:0))),targets:[pickTarget(lo,lo+0.3,foe==='cat'?'red':fam)],bonus:foe==='cat'?0:Math.floor(f/2)};
+    // The first two rooms are gentler: wider bands and softer critiques.
+    tol:r1(Math.max(0.6,1.8-f*0.14-(elite?0.2:0))+(f===0?0.35:f===1?0.2:0)),targets:[pickTarget(lo,lo+0.3,foe==='cat'?'red':fam)],bonus:foe==='cat'?0:f===0?-2:f===1?-1:Math.floor(f/2)};
 }
 // ---------- map ----------
 const LANES=7;
@@ -635,12 +640,14 @@ function genMap(){
   const ok=new Set(Object.keys(nodes).filter(k=>nodes[k].r===0));
   for(let r=0;r<FLOORS-1;r++)for(const[a,b]of E)if(nodes[a].r===r&&ok.has(a))ok.add(b);
   for(const k in nodes)if(!ok.has(k))delete nodes[k];
+  // Studios: a quiet room to rest or practise. Always one right before the boss, and a few along the way.
+  for(const k in nodes){const n=nodes[k];if(n.r===FLOORS-1)n.type='rest';else if(n.r>=2&&n.r<=5&&n.type!=='elite'&&Math.random()<0.14)n.type='rest'}
   // one rival painter per map, somewhere in the middle
   {const mid=Object.keys(nodes).filter(k=>nodes[k].r>=3&&nodes[k].r<=6);if(mid.length)nodes[pick(mid)].type='rival'}
   return{nodes,edges:E.filter(([a,b])=>ok.has(a)&&ok.has(b))};
 }
 const reachable=()=>!R.map?[]:R.pos===null?Object.keys(R.map.nodes).filter(k=>R.map.nodes[k].r===0):R.map.edges.filter(e=>e[0]===R.pos).map(e=>e[1]);
-const GLYPH={rival:'<path d="M-8 8C-5 8-3 6-3 3L7-7 5-9-5 1C-7 2-8 5-8 8Z" fill="#fff"/>',battle:'<path d="M-7 7L7-7M-7-7L7 7" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',elite:'<path d="M0-9L2.6-3 9-2.6 4 2 5.5 8.5 0 5 -5.5 8.5 -4 2 -9-2.6 -2.6-3Z" fill="#fff"/>',
+const GLYPH={rest:'<path d="M-6 9L0-9 6 9M-8 1H8M0-9V9" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/>',rival:'<path d="M-8 8C-5 8-3 6-3 3L7-7 5-9-5 1C-7 2-8 5-8 8Z" fill="#fff"/>',battle:'<path d="M-7 7L7-7M-7-7L7 7" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',elite:'<path d="M0-9L2.6-3 9-2.6 4 2 5.5 8.5 0 5 -5.5 8.5 -4 2 -9-2.6 -2.6-3Z" fill="#fff"/>',
   shop:'<text y="6" text-anchor="middle" font-size="17" font-weight="800" fill="#fff" font-family="Nunito,sans-serif">$</text>',event:'<text y="6" text-anchor="middle" font-size="18" font-weight="800" fill="#fff" font-family="Nunito,sans-serif">?</text>',
   boss:'<path d="M-11 6L-11-6-5 0 0-9 5 0 11-6 11 6Z" fill="#fff"/>'};
 function mapSvg(pickable){
@@ -653,7 +660,7 @@ function mapSvg(pickable){
   for(const k in R.map.nodes){const n=R.map.nodes[k],col=ROOMTYPE[n.type][1],cur=k===R.pos,can=ok.has(k);
     g+=`<g transform="translate(${PX(n)},${PY(n)})" ${can?`data-node="${k}" role="button" tabindex="0" aria-label="${ROOMTYPE[n.type][0]}" style="cursor:pointer"`:''} opacity="${done.has(k)&&!cur?0.45:1}">${can?'<circle class="pulse" r="24" fill="none" stroke="var(--gilt)" stroke-width="3.5"/>':''}${cur?'<circle r="24" fill="none" stroke="var(--ink)" stroke-width="3"/>':''}<circle r="18" fill="${col}" stroke="rgba(0,0,0,.25)" stroke-width="2"/>${GLYPH[n.type]}<title>${ROOMTYPE[n.type][0]}</title></g>`}
   g+=`<g transform="translate(${bx},${by})"><circle r="28" fill="${ROOMTYPE.boss[1]}" stroke="var(--gilt)" stroke-width="3"/><g transform="scale(1.3)">${GLYPH.boss}</g><title>Boss</title></g>`;
-  const leg=['battle','elite','rival','shop','event','boss'].map(t=>`<span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="10" fill="${ROOMTYPE[t][1]}"/><g transform="scale(.6)">${GLYPH[t]}</g></svg>${t==='event'?'? room':ROOMTYPE[t][0]}</span>`).join('');
+  const leg=['battle','elite','rival','shop','rest','event','boss'].map(t=>`<span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px"><svg width="22" height="22" viewBox="-11 -11 22 22"><circle r="10" fill="${ROOMTYPE[t][1]}"/><g transform="scale(.6)">${GLYPH[t]}</g></svg>${t==='event'?'? room':ROOMTYPE[t][0]}</span>`).join('');
   return`<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="width:100%;min-width:720px;max-height:70vh;display:block" aria-label="Run map">${g}</svg></div><p class="desc" style="margin-top:8px">${leg}</p>`;
 }
 function chooseRoute(){
@@ -668,6 +675,7 @@ function enterRoute(i){
   const o=offered[i];if(o.targets)o.targets.forEach(t=>R.used.add(t));
   if(o.type==='event'){RM=o;R.history.push('event');hide();render();event();return}
   if(o.type==='shop'){RM=o;R.history.push('shop');hide();render();openShop();return}
+  if(o.type==='rest'){RM=o;R.history.push('rest');hide();render();studio();return}
   startRoom(o);
 }
 function startRoom(room){
@@ -681,6 +689,20 @@ function startRoom(room){
   draw(handSize());hide();render();turnBanner();
 }
 function nextFloor(){chooseRoute()}
+// Studio: rest to recover, or practise to upgrade a basic colour for free.
+const REST=0.3;
+function studio(){const h=Math.min(Math.round(MAXHP*REST),MAXHP-R.hp),ups=COMMON.filter(k=>lv(k)<MAXLV);
+  show(`<h3>A quiet studio</h3><p class="desc">Tea, good light, nobody judging. Take one.</p><div class="choices"><button class="choice r0" data-rest ${h?'':'disabled'}><span class="sw" style="background:#c25f2a">☕</span><span class="t c">Rest</span><span class="d">${h?`Recover ${h} mental health.`:'You are already at full mental health.'}</span></button><button class="choice r1" data-practise ${ups.length?'':'disabled'}><span class="sw" style="background:#3d7bd4">★</span><span class="t c">Practise</span><span class="d">${ups.length?'Upgrade one basic colour for free.':'Every basic is already maxed.'}</span></button></div>`)}
+function practise(){show(`<h3>Practise a basic</h3><div class="choices">${COMMON.map(k=>{const L=lv(k),max=L>=MAXLV;let next='';if(!max){R.lv[k]=L+1;next=P[k].use;R.lv[k]=L}
+  return`<button class="choice r0" data-pract="${k}" ${max?'disabled':''}><span class="sw" style="background:${P[k].hex}"></span><span class="t c">${P[k].n}${L?` ${'★'.repeat(L)}`:''}</span><span class="d">${max?'Maxed':next+'.'}</span></button>`}).join('')}</div>`)}
+// A fresh canvas: pick one gift to start the run.
+function boons(){const all=[
+  {k:'insp',t:'Lucky find',d:'Start with a random Inspiration.',go:()=>{const free=Object.keys(UPG).filter(k=>!has(k));const k=pick(free);R.upg.push(k);return`You found the ${UPG[k][0]}.`}},
+  {k:'coins',t:'Patron',d:'Start with 100 more coins.',go:()=>{R.coins+=100;return'+100 coins.'}},
+  {k:'paint',t:'Gift bottle',d:'Start with a random uncommon paint.',go:()=>{const k=pick(REWARD.filter(k=>P[k].r===1&&!P[k].only));addInk(k,PACK[1]);return`You got ${PACK[1]} pours of ${P[k].n}.`}},
+  {k:'ups',t:'Art school',d:'Upgrade two random basic colours.',go:()=>{const ks=shuffle(COMMON.slice()).slice(0,2);ks.forEach(k=>R.lv[k]=lv(k)+1);return`${ks.map(k=>P[k].n).join(' and ')} upgraded.`}}];
+  offered=shuffle(all).slice(0,3);
+  show(`<h3>A fresh canvas</h3><p class="desc">Before the first critic arrives, choose one gift.</p><div class="choices">${offered.map((o,i)=>`<button class="choice r1" data-boon="${i}"><span class="t c">${o.t}</span><span class="d">${o.d}</span></button>`).join('')}</div>`)}
 
 // ---------- effects ----------
 function block(n){if(C.frail)n=Math.floor(n/2);C.block+=n;return`Block ${n}${C.frail?' (frail)':''}.`}
@@ -993,7 +1015,7 @@ function throwAt(id){const f=EN.find(o=>o.id===id);if(!f||S.tossing)return;S.cho
 function doSubmit(){
   const m=meters(S.bowl),t=target();
   if(!inBand(m,t,tolOf())||busy())return;
-  const p=precise(m,t),name=RM.targets[S.ti],recipe=recipeText(S.bowl);
+  const p=precise(m,t),name=RM.targets[S.ti],recipe=recipeText(S.bowl);R.mixes=(R.mixes||0)+1;if(p)R.perfects=(R.perfects||0)+1;
   const list=book.recipes[name]=book.recipes[name]||[];
   const ex=list.find(x=>x.r===recipe);if(ex)ex.p=ex.p||p;else list.push({r:recipe,p});saveBook();
   const np=m.filter((v,i)=>Math.abs(dlt(m,t,i))<=0.3+1e-9).length;
@@ -1052,7 +1074,7 @@ const EVENTS=[
 ];
 function event(){const ev=pick(EVENTS);show(`<h3>? ${ev.t}</h3><p>${ev.d}</p><button class="primary" data-ev>Look closer</button>`);after=ev.go}
 function msg(t,body){show(`<h3>${t}</h3><p>${body}</p><button class="primary" data-skip>Move on</button>`)}
-function lose(why){if(!R.dev)clearRun();show(`<h3>The run is over</h3><p>${why}</p><p>You reached room ${R.floor+1}. Your recipe book keeps every red you made.</p><button class="primary" data-act>Start a new run</button>`)}
+function lose(why){if(!R.dev)clearRun();show(`<h3>The run is over</h3><p>${why}</p><div class="runstats"><div><b>${R.floor+1}</b><span>room reached</span></div><div><b>${R.mixes||0}</b><span>mixes finished</span></div><div><b>${R.perfects||0}</b><span>perfect</span></div><div><b>${R.upg.length}</b><span>Inspirations</span></div></div><p class="desc">Your recipe book keeps every colour you made.</p><button class="primary" data-act>Start a new run</button>`)}
 
 // ---------- shop ----------
 const removeCost=()=>50+25*R.removes;
@@ -1171,7 +1193,7 @@ function drawMenu(){const m=$('pmenu'),k=S.menu,i=C.hand.indexOf(k);
   const st=$('stage').getBoundingClientRect(),pr=$('hand').getBoundingClientRect();m.style.top='';m.style.left=Math.max(8,Math.min(st.width-238,pr.left-st.left))+'px';m.style.bottom=Math.max(8,Math.min(st.height-m.offsetHeight-8,st.bottom-pr.top+6))+'px'}
 function render(){
   renderBar();
-  const fighting=RM&&RM.type!=='event'&&RM.type!=='shop'&&E;
+  const fighting=RM&&RM.type!=='event'&&RM.type!=='shop'&&RM.type!=='rest'&&E;
   document.querySelector('main').style.visibility=fighting?'visible':'hidden';
   if(!fighting)return;
   const t=target(),m=meters(S.bowl),name=RM.targets[S.ti],tol=tolOf();
@@ -1198,6 +1220,7 @@ function render(){
   $('scraper').hidden=!has('scraper');$('scraper').disabled=S.usedScraper||!S.bowl.length;$('scraper').textContent=S.usedScraper?'Scraper used':'Scraper: take back last dose';
   $('cycle').hidden=!has('rack');$('dump').disabled=!S.bowl.length||C.act<DUMP;$('cycle').disabled=!canCycle();$('cycle').classList.toggle('on',!!S.cycling);$('cycle').textContent=S.cycling?'Pick a paint to cycle out':'Cycle a bottle (1 action)';$('submit').disabled=!ok;
   $('submit').textContent=S.choosing?'Pick a critic':precise(m,t)?'Complete: perfect':'Complete mix';
+  $('submit').classList.toggle('ready',!!ok&&!S.choosing);$('endturn').classList.toggle('nudge',C.act<1&&!ok);
 }
 function showSettings(){
   show(`<h3>Settings</h3><label class="toggle"><input type="checkbox" id="setPreview" ${SET.preview?'checked':''}> Show a preview swatch of the mix in each paint's menu</label><p class="desc">On by default. Turn it off to mix purely by eye. Settings are saved in this browser.</p><div class="row"><button class="primary" data-close>Done</button></div>`);
@@ -1217,6 +1240,7 @@ function intro(first){show(`<h3>Roug<span style="color:#c1272d">e</span>like</h3
 <ul class="how"><li>You own a set of paint bottles, and the paint in them has to last the whole run. Each turn you draw ${handSize()} of them onto the palette above your painter and get ${ACTS} actions. Every pour is gone for good. Hover a blob to see its name and pours left.</li>
 <li>Click a blob to open its menu. The slider sets the pour size, from 10% up to a full pour. Then click a bowl to pour into it. A Rival painter mixes the same colour in their own bowl: if they finish first, you lose, so pour into their bowl to throw them off. The boss, the Grey Critic, races you: they mix a secret colour of their own, a full or half bottle at a time, and splash bad paint into your bowl. If they match it perfectly before you finish, you lose. Pour paint into their bowl to sabotage them: push it far enough off and they have to dump it and start over. The Critic has 3 hearts: finish 3 mixes to beat them, and each heart they lose makes them stronger. Any size spends one pour of paint. The basics can also use a small power: Red blocks 5, Yellow wards off the next splash, Blue draws 1, White softens critiques by 1, and Black clears the last dose in the bowl. Colours you win have stronger powers. Off-colours like Green pour and fire their power at once. Legendary paints give a live preview: drag their slider and the bowl and gauges show the result before you pour.</li>
 <li><b>Each colour can be played once per turn</b>: one pour of any size, or one use. So you can't pour two Blues, or pour Red and also block with it, in the same turn.</li>
+<li>Every run starts with a gift of your choice. On the map, Studios (the easel) let you rest to recover mental health or practise to upgrade a basic colour for free. There is always one right before the boss. The first two rooms are gentler while you warm up.</li>
 <li>Missing a colour? The little bottle under the easel gets you a pour of a basic colour for ${BORROW} mental health each. It can't take you below 1. Dumping the bowl costs ${DUMP} actions and wastes what's in it.</li>
 <li>The bowl mixes like real paint: Yellow and Blue make green, Red and Blue make purple, Red and Yellow make orange. Each dose shifts the mix in proportion to what's already there. Paints have different strengths, like the real thing: Black is very strong, White fairly strong, and Yellow weak. Start with full pours of the main colours and nudge with small amounts of Black. There are no numbers. Trust your eye and your colour theory.</li>
 <li>Every enemy is a critic. They show their next move: a critique (it costs you mental health, and Block soaks it up), a splash of paint into your bowl, a buff, or a debuff on your next turn (random pour sizes, no powers, fewer draws or actions, or half Block). Elites and the boss can also smear paint into the target colour, shifting what you need to mix. End your turn and they act. Your ${MAXHP} mental health lasts the whole run.</li>
@@ -1293,6 +1317,10 @@ $('ovCard').addEventListener('click',e=>{
   if(g('data-dev')){devMenu();return}
   if(g('data-tback')){title();return}
   if(b=g('data-devgo')){devRun(b.dataset.devgo);return}
+  if(b=g('data-boon')){const o=offered[+b.dataset.boon];if(o){const m=o.go();renderBar();show(`<h3>${o.t}</h3><p>${m}</p><button class="primary" data-go>To the map</button>`);after=()=>chooseRoute()}return}
+  if(g('data-rest')){const h=heal(Math.round(MAXHP*REST));show(`<h3>Rested</h3><p>${h}</p><button class="primary" data-go>Back to the map</button>`);after=()=>nextFloor();return}
+  if(g('data-practise')){practise();return}
+  if(b=g('data-pract')){const k=b.dataset.pract;if(lv(k)<MAXLV)R.lv[k]=lv(k)+1;show(`<h3>Practised</h3><p>${P[k].n} is now: ${P[k].use}.</p><button class="primary" data-go>Back to the map</button>`);after=()=>nextFloor();return}
   if(b=g('data-drop')){openDrop(b.dataset.drop);return}
   if(b=g('data-take')){takeDrop(b.dataset.take);return}
   if(g('data-go')||g('data-ev')){const f=after;after=null;f&&f();return}
@@ -1336,7 +1364,7 @@ document.addEventListener('keydown',e=>{
 title();
 // Coins, health and Inspirations in the top bar update as soon as anything changes them.
 document.addEventListener('click',()=>setTimeout(()=>{if(R)renderBar()},0));
-window.__rl={eClose:()=>eClose(),target,targetLab,get R(){return R},get S(){return S},get C(){return C},get E(){return E},get RM(){return RM},playCard,endTurn,submit,throwAt,get EN(){return EN},meters,TARGETS,P};
+window.__rl={dbg:{makeRoom:t=>makeRoom(t),go:o=>{offered=[o];enterRoute(0)}},eClose:()=>eClose(),target,targetLab,get R(){return R},get S(){return S},get C(){return C},get E(){return E},get RM(){return RM},playCard,endTurn,submit,throwAt,get EN(){return EN},meters,TARGETS,P};
 }
 </script>
 </body>
